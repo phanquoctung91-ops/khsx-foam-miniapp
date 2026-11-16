@@ -45,7 +45,7 @@ gần(F.nsGom([{ngay:'2026-11-09',nhom:'Tổ may',nguoi:3,sang:3,chieu:3,tang_ca
 console.log('PASS tách giờ công: tổ gốc trừ buổi hỗ trợ, Toàn xưởng đủ, tăng ca người hỗ trợ trọn ngày tách theo, dữ liệu cũ giữ nguyên');
 
 // 4) Giao diện và máy chủ
-for(const k of ['<th class="c-cb c-ht" title="Buổi sáng đi hỗ trợ','data-dd-n="${k}"','khsx_diem_danh_ghi_v2','ho_tro_sang,ho_tro_chieu','<div class="dd-nut-ht">']) assert.ok(html.includes(k),'thiếu '+k);
-assert.ok(!html.includes("rpc('khsx_diem_danh_ghi_v1'"),'ghi điểm danh dùng v2');
+for(const k of ['<th class="c-cb c-ht" title="Buổi sáng đi hỗ trợ','data-dd-n="${k}"','khsx_diem_danh_ghi_v3','ho_tro_sang,ho_tro_chieu','<div class="dd-nut-ht">']) assert.ok(html.includes(k),'thiếu '+k);
+assert.ok(!html.includes("rpc('khsx_diem_danh_ghi_v1'")&&!html.includes("rpc('khsx_diem_danh_ghi_v2'"),'ghi điểm danh dùng v3 (có nơi hỗ trợ)');
 for(const k of ['add column if not exists ho_tro_sang','khsx_diem_danh_ho_tro_co_mat','khsx_diem_danh_ghi_v2','ATTENDANCE_SUPPORT_NEEDS_PRESENT','nguoi_ht','tang_ca_ht']) assert.ok(sql.includes(k),'migration thiếu '+k);
 console.log('PASS giao diện + máy chủ: cột/ô mới, ghi v2, ràng buộc hỗ trợ cần có mặt');

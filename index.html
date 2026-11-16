@@ -623,6 +623,11 @@
   .dd-nut.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary);}
   .dd-nut-ht{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;}
   .dd-nut.ht.on{background:var(--warning);border-color:var(--warning);color:#fff;}
+  .dd-den{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+  .dd-den label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text2);}
+  .dd-den select{flex:1;min-width:0;font-size:13px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);}
+  .dd-den select.thieu{border-color:var(--warning);background:#fff8e6;color:#7a5200;}
+  .dd-tab .c-den{width:190px;}
   .dd-nut:disabled{opacity:.45;cursor:not-allowed;}
   .dd-tc-mo{min-height:34px;padding:0 10px;font-size:13px;}
   .dd-tc-gio{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;}
@@ -2419,7 +2424,7 @@ body.mobile-view .nkx-tim{width:100%;}
     <div class="bom-chip-row" id="ddLoc" style="margin-bottom:8px;"></div>
     <div id="ddKhung">
     <div class="table-scroll dd-bang-ngang" style="max-height:none;"><table class="dd-tab" style="min-width:960px;">
-      <thead><tr><th class="c-ten">Tên</th><th class="c-cv">Chức vụ / Tổ</th><th class="c-viec">Việc làm</th><th class="c-cb">Cả ngày</th><th class="c-cb">Sáng</th><th class="c-cb">Chiều</th><th class="c-cb c-ht" title="Buổi sáng đi hỗ trợ tổ khác (không làm ở tổ gốc)">Hỗ trợ<br>sáng</th><th class="c-cb c-ht" title="Buổi chiều đi hỗ trợ tổ khác (không làm ở tổ gốc)">Hỗ trợ<br>chiều</th><th class="c-tc">Tăng ca</th><th class="c-gc">Ghi chú</th><th class="c-xoa"></th></tr></thead>
+      <thead><tr><th class="c-ten">Tên</th><th class="c-cv">Chức vụ / Tổ</th><th class="c-viec">Việc làm</th><th class="c-cb">Cả ngày</th><th class="c-cb">Sáng</th><th class="c-cb">Chiều</th><th class="c-cb c-ht" title="Buổi sáng đi hỗ trợ tổ khác (không làm ở tổ gốc)">Hỗ trợ<br>sáng</th><th class="c-cb c-ht" title="Buổi chiều đi hỗ trợ tổ khác (không làm ở tổ gốc)">Hỗ trợ<br>chiều</th><th class="c-den" title="Nơi đi hỗ trợ: giờ công tính cho tổ nhận">Hỗ trợ đến</th><th class="c-tc">Tăng ca</th><th class="c-gc">Ghi chú</th><th class="c-xoa"></th></tr></thead>
       <tbody id="ddBang"></tbody>
     </table></div>
     <div id="ddThe" class="dd-the-khung"></div>
@@ -2601,7 +2606,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=286"></script>
+<script src="raw-data.js?v=287"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4678,7 +4683,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 286;
+const APP_VERSION = 287;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -8856,11 +8861,13 @@ const NS_TO_DAN=['Tổ dán 1','Tổ dán 2','Tổ dán 3','Tổ dán 4'];
 const NS_MOI_TO=[...NS_TO_DAN,'Tổ may','Tổ đóng gói'];
 function nsGioCong(r){ return (Number(r.sang)||0)*NS_GIO_SANG+(Number(r.chieu)||0)*NS_GIO_CHIEU+(Number(r.tang_ca)||0); }
 // tach=true (từng tổ): trừ buổi đi hỗ trợ, người hỗ trợ trọn ngày và tăng ca của họ khỏi tổ gốc. tach=false (Toàn xưởng): tính đủ.
-function nsGom(rows,nhoms,tuIso,denIso,tach=false){
+function nsGom(rows,nhoms,tuIso,denIso,tach=false,nhan=[]){
   const ngay=new Set();let nguoiNgay=0,gio=0;
   rows.forEach(r=>{ if(!nhoms.includes(r.nhom)||r.ngay<tuIso||r.ngay>denIso) return; ngay.add(r.ngay);
     if(tach){ nguoiNgay+=(Number(r.nguoi)||0)-(Number(r.nguoi_ht)||0); gio+=nsGioCong({sang:(Number(r.sang)||0)-(Number(r.ht_sang)||0),chieu:(Number(r.chieu)||0)-(Number(r.ht_chieu)||0),tang_ca:(Number(r.tang_ca)||0)-(Number(r.tang_ca_ht)||0)}); }
     else{ nguoiNgay+=Number(r.nguoi)||0; gio+=nsGioCong(r); } });
+  // Từng tổ cộng thêm các buổi NHẬN hỗ trợ (người tổ khác chọn đúng tổ này ở điểm danh); Toàn xưởng không cộng vì đã tính đủ ở tổ gốc.
+  if(tach) nhan.forEach(r=>{ if(!nhoms.includes(r.den)||r.ngay<tuIso||r.ngay>denIso) return; ngay.add(r.ngay); nguoiNgay+=Number(r.nguoi)||0; gio+=nsGioCong(r); });
   return {nguoiNgay,gio,soNgay:ngay.size,nguoiBq:ngay.size?nguoiNgay/ngay.size:0};
 }
 function nsNgayTruoc(iso){ const d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); }
@@ -8870,9 +8877,9 @@ function nsKhoangHieuLuc(rows,denIso,homNayIso){
   const chieu=rows.filter(r=>r.ngay===homNayIso&&NS_MOI_TO.includes(r.nhom)).reduce((n,r)=>n+(Number(r.chieu)||0),0);
   return chieu>0?{den:denIso,boHomNay:false}:{den:nsNgayTruoc(homNayIso),boHomNay:true};
 }
-function nsTinhBang(rows,sanLuong,tuIso,denIso){
+function nsTinhBang(rows,sanLuong,tuIso,denIso,nhan=[]){
   const dong=(ten,nhoms,sl,gioTo=true,tach=true)=>{
-    const g=nsGom(rows,nhoms,tuIso,denIso,tach);
+    const g=nsGom(rows,nhoms,tuIso,denIso,tach,nhan);
     return {ten,sl,nguoiBq:g.nguoiBq,gio:g.gio,coDuLieu:g.nguoiNgay>0,
       slNguoiNgay:g.nguoiNgay?sl/g.nguoiNgay:null,slNguoiGio:g.gio?sl/g.gio:null,
       slGioTo:(gioTo&&g.gio&&g.nguoiBq)?sl/(g.gio/g.nguoiBq):null};
@@ -8905,6 +8912,17 @@ async function nsTaiGioCong(tuIso,denIso){
   if(error) throw error;
   const rows=Array.isArray(data)?data:[]; nsCache[key]={at:Date.now(),rows}; return rows;
 }
+// Buổi nhận hỗ trợ theo ngày và nơi nhận. Lỗi (vd máy chủ chưa có hàm) thì coi như không có, bảng vẫn tính như trước.
+const nsNhanCache={};
+async function nsTaiNhanHoTro(tuIso,denIso){
+  const key=tuIso+'|'+denIso,c=nsNhanCache[key];
+  if(c&&Date.now()-c.at<60000) return c.rows;
+  const cl=PUBLIC_VIEW_MODE?guestDashboardClient:supabaseDb;
+  if(!cl) return [];
+  try{ const {data,error}=await cl.rpc('khsx_ho_tro_nhan_v1',{p_tu:tuIso,p_den:denIso}); if(error) throw error;
+    const rows=Array.isArray(data)?data:[]; nsNhanCache[key]={at:Date.now(),rows}; return rows; }
+  catch(e){ console.warn('Chưa tải được buổi nhận hỗ trợ',e); return []; }
+}
 async function veNangSuatGioCong(){
   const body=document.getElementById('nangSuatBody'),ghi=document.getElementById('nangSuatGhiChu'),sec=document.getElementById('nangSuatGioCong');
   if(!body||!ghi) return;
@@ -8916,19 +8934,19 @@ async function veNangSuatGioCong(){
   const cot=(v,f)=>v==null?'—':f(v);
   if(!body.children.length) body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text2);padding:14px;">Đang tải…</td></tr>';
   try{
-    const rows=await nsTaiGioCong(tuIso,denIso);
+    const [rows,nhan]=await Promise.all([nsTaiGioCong(tuIso,denIso),nsTaiNhanHoTro(tuIso,denIso)]);
     if(lan!==nsLan) return;
     const {den,boHomNay}=nsKhoangHieuLuc(rows,denIso,KhsxCapacityCore.vietnamToday());
     if(den<tuIso){ body.innerHTML=''; ghi.textContent='Ngày hôm nay chưa đủ điểm danh chiều nên chưa tính. Chọn khoảng ngày đã qua để xem năng suất.'; return; }
     const sl=nsSanLuong(Number(tuIso.replaceAll('-','')),Number(den.replaceAll('-','')));
     if(!sl){ body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text2);padding:14px;">Đang tải…</td></tr>'; return; }
-    const bang=nsTinhBang(rows,sl,tuIso,den);
+    const bang=nsTinhBang(rows,sl,tuIso,den,nhan);
     body.innerHTML=bang.map(r=>{
       const xuong=r.ten==='Toàn xưởng', tenHtml=xuong?`<strong>Toàn xưởng</strong><br><small>Thành phẩm trên mọi giờ công, gồm cả Phụ kho, Hỗ trợ, quản lý${r.gioNgoai?` (Ngoài 6 tổ: ${f1(r.gioNgoai)} giờ)`:''}</small>`:`<strong>${r.ten}</strong>`;
       return `<tr${xuong?' style="border-top:2px solid var(--border);"':''}><td>${tenHtml}</td><td>${f0(r.sl)}</td><td>${r.coDuLieu?f1(r.nguoiBq):'—'}</td><td>${r.coDuLieu?f1(r.gio):'—'}</td><td>${cot(r.slNguoiNgay,f1)}</td><td><strong>${cot(r.slNguoiGio,f2)}</strong></td><td>${cot(r.slGioTo,f2)}</td></tr>`;
     }).join('');
     const coDiemDanh=rows.some(r=>r.ngay>=tuIso&&r.ngay<=den);
-    ghi.textContent='Giờ công theo điểm danh: sáng 4,25 giờ, chiều 3,75 giờ, tăng ca đúng số giờ ghi. Từng tổ chỉ tính người của tổ đó và đã trừ các buổi đi hỗ trợ tổ khác; dòng Toàn xưởng tính đủ, thêm Phụ kho, Hỗ trợ và quản lý. Điểm danh có từ 06/10/2026.'
+    ghi.textContent='Giờ công theo điểm danh: sáng 4,25 giờ, chiều 3,75 giờ, tăng ca đúng số giờ ghi. Từng tổ tính người của tổ đó, trừ các buổi đi hỗ trợ tổ khác và cộng các buổi nhận hỗ trợ (theo nơi chọn ở điểm danh; buổi chưa chọn nơi chưa được cộng cho tổ nào); dòng Toàn xưởng tính đủ, thêm Phụ kho, Hỗ trợ và quản lý. Điểm danh có từ 06/10/2026.'
       +(boHomNay?' Ngày hôm nay chưa đủ điểm danh chiều nên chưa tính.':'')+(coDiemDanh?'':' Khoảng này chưa có điểm danh.');
   }catch(e){
     if(lan!==nsLan) return;
@@ -13174,6 +13192,9 @@ const TANG_CA_GIO={1:'17h-18h',2:'17h-19h',3:'17h-20h'};   // tăng ca 1/2/3 gi�
 const DD_CHUC_VU=['Trưởng Nhóm','Tổ trưởng sản xuất','Tổ trưởng may','Thủ kho','Công nhân'];
 const DD_TO_MUT=['Tổ dán 1','Tổ dán 2','Tổ dán 3','Tổ dán 4','Tổ dán 5','Tổ may','Tổ đóng gói','Hỗ trợ'];
 const DD_TO_MAY=['May mẫu & cắt hàng','May áo niệm','May áo gối'];
+// Nơi đi hỗ trợ (anh duyệt 16/11/2026). Giá trị lưu vào khsx_diem_danh.ho_tro_*_den; 'Tổ may' của Mút hiện là "May (Mút)" cho khỏi lẫn Tổ May xưởng May.
+const DD_DICH=[['Sản xuất mút',['Tổ dán 1','Tổ dán 2','Tổ dán 3','Tổ dán 4','Tổ dán 5','Tổ may','Tổ đóng gói']],['Tổ May (xưởng May)',DD_TO_MAY],['Tổ khác',['Tổ SX Cao su','Đóng gói Cao su','Tổ Gối','Kho bán hàng']]];
+const DD_DICH_NHAN={'Tổ may':'May (Mút)'};
 const DD_TO=['Tổ dán 1','Tổ dán 2','Tổ dán 3','Tổ dán 4','Tổ dán 5','Tổ may','Tổ đóng gói','Phụ kho','Hỗ trợ',...DD_TO_MAY];
 // Nhóm điểm danh xếp TỰ ĐỘNG theo chức vụ / tổ, không gán sẵn từng người (khôi phục hay thêm người mới thì vào nhóm theo tổ của họ). Giữ khớp private.khsx_dd_nhom trên máy chủ.
 const DD_NHOM=['Sản xuất mút','Kho','Quản lý','Tổ may','Chưa phân nhóm'];
@@ -13217,6 +13238,14 @@ function veLocDiemDanh(dsNhom){
   if(o.innerHTML!==h) o.innerHTML=h;
 }
 const ddNhanCv=p=>[p.chuc_vu,p.chuc_vu==='Công nhân'?p.to_lam:null].filter(Boolean).join(' · ');
+// Ô chọn nơi hỗ trợ của một người: chỉ hiện cho buổi đang đi hỗ trợ; chưa chọn thì viền vàng để nhắc.
+function ddDichHtml(p,r,tat){
+  const mot=(k,hd,v,nhan)=>{ if(!hd) return '';
+    const opts=DD_DICH.map(([nh,ds])=>`<optgroup label="${nh}">${ds.filter(x=>x!==p.to_lam).map(x=>`<option value="${thoatHtml(x)}"${x===v?' selected':''}>${DD_DICH_NHAN[x]||x}</option>`).join('')}</optgroup>`).join('');
+    return `<label>${nhan}<select data-dd-den="${k}" data-id="${p.id}" class="${v?'':'thieu'}"${tat} aria-label="Nơi hỗ trợ ${k==='s'?'sáng':'chiều'} của ${thoatHtml(p.ten)}"><option value="">Chọn nơi hỗ trợ</option>${opts}</select></label>`; };
+  const h=mot('s',r.hs,r.hsd,'Sáng →')+mot('c',r.hc,r.hcd,'Chiều →');
+  return h?`<div class="dd-den">${h}</div>`:'';
+}
 function ddOChon(p){
   if(p.nghi||!laChuTaiKhoan()) return `<span style="font-size:12.5px;color:var(--text2);">${thoatHtml(ddNhanCv(p))||'—'}</span>`;
   const sel=(attr,ds,v,trong)=>`<select ${attr} data-id="${p.id}" style="font-size:12.5px;padding:4px;max-width:150px;"><option value="">${trong}</option>${ds.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`;
@@ -13268,13 +13297,13 @@ async function taiDiemDanh(){
   const lan=++ddLan; ddBao('ddStatus','Đang tải...');
   const [n,d,s,g]=await Promise.all([
     supabaseDb.from('khsx_diem_danh_nguoi').select('id,ten,chuc_vu,to_lam,viec_lam,con_dung,an_tu_ngay').order('ten'),
-    supabaseDb.from('khsx_diem_danh').select('nguoi_id,sang,chieu,tang_ca,ho_tro_sang,ho_tro_chieu').eq('ngay',ngay),
+    supabaseDb.from('khsx_diem_danh').select('nguoi_id,sang,chieu,tang_ca,ho_tro_sang,ho_tro_chieu,ho_tro_sang_den,ho_tro_chieu_den').eq('ngay',ngay),
     supabaseDb.from('khsx_phat_sua').select('nguoi_id').eq('ngay',ngay),
     supabaseDb.from('khsx_diem_danh_ghi_chu').select('nguoi_id,ghi_chu').eq('ngay',ngay)]);
   if(lan!==ddLan) return;
   const loi=n.error||d.error||s.error||g.error;
   if(loi){ ddBao('ddStatus',`Chưa tải được điểm danh: ${loi.message||loi}`,'var(--danger)'); return; }
-  ddDong={}; (d.data||[]).forEach(r=>{ ddDong[r.nguoi_id]={sang:!!r.sang,chieu:!!r.chieu,hs:!!r.ho_tro_sang,hc:!!r.ho_tro_chieu,tc:r.tang_ca||0}; });
+  ddDong={}; (d.data||[]).forEach(r=>{ ddDong[r.nguoi_id]={sang:!!r.sang,chieu:!!r.chieu,hs:!!r.ho_tro_sang,hc:!!r.ho_tro_chieu,hsd:r.ho_tro_sang_den||null,hcd:r.ho_tro_chieu_den||null,tc:r.tang_ca||0}; });
   ddDaPhat=new Set((s.data||[]).map(r=>r.nguoi_id));
   ddGhiChu={}; (g.data||[]).forEach(r=>{ ddGhiChu[r.nguoi_id]=r.ghi_chu; });
   // Người đã ẩn (đã nghỉ): chỉ hiện ở ngày họ có điểm danh hoặc ghi chú, để xem lại dữ liệu cũ; không sửa được (nghi=true)
@@ -13311,6 +13340,8 @@ function veTickDiemDanh(id){
   });
   const tc=ddTcKhoi(p,r,tat);
   document.querySelectorAll(`#ddKhung [data-dd-tc-cell="${ma}"]`).forEach(c=>{ c.innerHTML=tc; });
+  const dich=ddDichHtml(p,r,tat);
+  document.querySelectorAll(`#ddKhung [data-dd-den-cell="${ma}"]`).forEach(c=>{ c.innerHTML=dich; });
 }
 function veDiemDanh(){
   const than=document.getElementById('ddBang'), the=document.getElementById('ddThe'); if(!than||!the) return;
@@ -13322,7 +13353,7 @@ function veDiemDanh(){
   const dsNhom=ddNguoi.filter(p=>ddNhomCua(p)===ddNhom);
   veLocDiemDanh(dsNhom);
   const hien=dsNhom.filter(ddHopLoc).sort(ddThuTu);
-  const trong=t=>{ than.innerHTML=`<tr><td colspan="11" style="color:var(--text2);text-align:center;padding:14px;">${t}</td></tr>`; the.innerHTML=`<div style="color:var(--text2);text-align:center;padding:14px;">${t}</div>`; };
+  const trong=t=>{ than.innerHTML=`<tr><td colspan="12" style="color:var(--text2);text-align:center;padding:14px;">${t}</td></tr>`; the.innerHTML=`<div style="color:var(--text2);text-align:center;padding:14px;">${t}</div>`; };
   if(!ddNguoi.length) return trong(`Chưa có ai trong danh sách.${xoa?' Thêm người ở dưới.':''}`);
   if(!hien.length) return trong('Không có ai trong nhóm này.');
   const oGc=(p,kieu)=>`<input type="text" data-dd-gc data-id="${p.id}" maxlength="200" value="${thoatHtml(ddGhiChu[p.id]||'')}" placeholder="Ghi chú"${(sua&&!p.nghi)?'':' disabled'} aria-label="Ghi chú ${thoatHtml(p.ten)}" style="${kieu}font-size:14px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);box-sizing:border-box;">`;
@@ -13330,27 +13361,33 @@ function veDiemDanh(){
   than.innerHTML=hien.map(p=>{
     const r=ddDong[p.id]||{sang:false,chieu:false,tc:0}, khoa=ddDaPhat.has(p.id), tat=(!sua||p.nghi)?' disabled':'';
     const o=(k,v)=>`<td class="c-cb${k==='hs'||k==='hc'?' c-ht':''}"><input type="checkbox" data-dd="${k}" data-id="${p.id}"${v?' checked':''}${tat} style="width:20px;height:20px;"></td>`;
-    return `<tr><td class="c-ten">${thoatHtml(p.ten)}${p.nghi?' <span class="bom-nhan" title="Đã nghỉ (đã ẩn khỏi danh sách). Chỉ xem dữ liệu cũ, không sửa được.">đã nghỉ</span>':''}${khoa?' <span class="bom-nhan da" title="Đã phát sữa (chỉ là thông tin, vẫn sửa được điểm danh)">🥛 đã phát</span>':''}</td><td class="c-cv">${ddOChon(p)}</td><td class="c-viec">${ddOViec(p,'min-width:0;width:100%;')}</td>${o('ca',ddBatO(r,'ca'))}${o('sang',ddBatO(r,'sang'))}${o('chieu',ddBatO(r,'chieu'))}${o('hs',ddBatO(r,'hs'))}${o('hc',ddBatO(r,'hc'))}<td class="c-tc" data-dd-tc-cell="${p.id}">${tcKhoi(p,r,tat)}</td><td class="c-gc">${oGc(p,'min-width:0;width:100%;')}</td><td class="c-xoa">${xoa&&!p.nghi?`<button type="button" class="capacity-quick-btn" data-dd-xoa="${p.id}">Xóa</button>`:''}</td></tr>`;
+    return `<tr><td class="c-ten">${thoatHtml(p.ten)}${p.nghi?' <span class="bom-nhan" title="Đã nghỉ (đã ẩn khỏi danh sách). Chỉ xem dữ liệu cũ, không sửa được.">đã nghỉ</span>':''}${khoa?' <span class="bom-nhan da" title="Đã phát sữa (chỉ là thông tin, vẫn sửa được điểm danh)">🥛 đã phát</span>':''}</td><td class="c-cv">${ddOChon(p)}</td><td class="c-viec">${ddOViec(p,'min-width:0;width:100%;')}</td>${o('ca',ddBatO(r,'ca'))}${o('sang',ddBatO(r,'sang'))}${o('chieu',ddBatO(r,'chieu'))}${o('hs',ddBatO(r,'hs'))}${o('hc',ddBatO(r,'hc'))}<td class="c-den" data-dd-den-cell="${p.id}">${ddDichHtml(p,r,tat)}</td><td class="c-tc" data-dd-tc-cell="${p.id}">${tcKhoi(p,r,tat)}</td><td class="c-gc">${oGc(p,'min-width:0;width:100%;')}</td><td class="c-xoa">${xoa&&!p.nghi?`<button type="button" class="capacity-quick-btn" data-dd-xoa="${p.id}">Xóa</button>`:''}</td></tr>`;
   }).join('');
   the.innerHTML=hien.map(p=>{
     const r=ddDong[p.id]||{sang:false,chieu:false,tc:0}, khoa=ddDaPhat.has(p.id), tat=(!sua||p.nghi)?' disabled':'';
     const nut=(k,txt,on)=>`<button type="button" class="dd-nut${k==='hs'||k==='hc'?' ht':''}${on?' on':''}" data-dd-n="${k}" data-id="${p.id}" aria-pressed="${on}"${tat}>${on?'✓ ':''}${txt}</button>`;
     return `<div class="dd-the"><div class="dd-the-ten">${thoatHtml(p.ten)}${p.nghi?' <span class="bom-nhan">đã nghỉ</span>':''}${khoa?' <span class="bom-nhan da">🥛 đã phát</span>':''}${xoa?'':`<small>${thoatHtml([ddNhanCv(p),p.viec_lam].filter(Boolean).join(' · '))||'—'}</small>`}</div>${xoa?ddOChon(p)+ddOViec(p,'width:100%;min-width:0;min-height:38px;margin-top:6px;'):''}
-      <div class="dd-nut-hang">${nut('ca','Cả ngày',ddBatO(r,'ca'))}${nut('sang','Sáng',ddBatO(r,'sang'))}${nut('chieu','Chiều',ddBatO(r,'chieu'))}</div><div class="dd-nut-ht">${nut('hs','Hỗ trợ sáng',ddBatO(r,'hs'))}${nut('hc','Hỗ trợ chiều',ddBatO(r,'hc'))}</div><div class="dd-tc-the" data-dd-tc-cell="${p.id}">${tcKhoi(p,r,tat)}</div>${oGc(p,'width:100%;min-width:0;min-height:42px;margin-top:8px;')}${xoa&&!p.nghi?`<button type="button" class="capacity-quick-btn" style="margin-top:8px;min-height:38px;" data-dd-xoa="${p.id}">Xóa khỏi danh sách</button>`:''}</div>`;
+      <div class="dd-nut-hang">${nut('ca','Cả ngày',ddBatO(r,'ca'))}${nut('sang','Sáng',ddBatO(r,'sang'))}${nut('chieu','Chiều',ddBatO(r,'chieu'))}</div><div class="dd-nut-ht">${nut('hs','Hỗ trợ sáng',ddBatO(r,'hs'))}${nut('hc','Hỗ trợ chiều',ddBatO(r,'hc'))}</div><div data-dd-den-cell="${p.id}">${ddDichHtml(p,r,tat)}</div><div class="dd-tc-the" data-dd-tc-cell="${p.id}">${tcKhoi(p,r,tat)}</div>${oGc(p,'width:100%;min-width:0;min-height:42px;margin-top:8px;')}${xoa&&!p.nghi?`<button type="button" class="capacity-quick-btn" style="margin-top:8px;min-height:38px;" data-dd-xoa="${p.id}">Xóa khỏi danh sách</button>`:''}</div>`;
   }).join('');
 }
-async function ghiDiemDanh(id,sang,chieu,hs=false,hc=false){
+async function ghiDiemDanh(id,sang,chieu,hs=false,hc=false,ds=null,dc=null){
   const ngay=document.getElementById('ddNgay').value, cu=ddDong[id]||{sang:false,chieu:false,hs:false,hc:false};
-  if(sang||chieu) ddDong[id]={sang,chieu,hs:sang&&hs,hc:chieu&&hc,tc:cu.tc||0}; else delete ddDong[id];
+  const hs2=sang&&hs, hc2=chieu&&hc, ds2=hs2?(ds||null):null, dc2=hc2?(dc||null):null;   // nơi hỗ trợ chỉ giữ khi buổi đó đang hỗ trợ
+  if(sang||chieu) ddDong[id]={sang,chieu,hs:hs2,hc:hc2,hsd:ds2,hcd:dc2,tc:cu.tc||0}; else delete ddDong[id];
   veTickDiemDanh(id); ddBao('ddStatus','Đang lưu...');
-  const {error}=await supabaseDb.rpc('khsx_diem_danh_ghi_v2',{p_nguoi:id,p_ngay:ngay,p_sang:sang,p_chieu:chieu,p_ho_tro_sang:sang&&hs,p_ho_tro_chieu:chieu&&hc});
+  const {error}=await supabaseDb.rpc('khsx_diem_danh_ghi_v3',{p_nguoi:id,p_ngay:ngay,p_sang:sang,p_chieu:chieu,p_ho_tro_sang:hs2,p_ho_tro_chieu:hc2,p_den_sang:ds2,p_den_chieu:dc2});
   if(error){ if(cu.sang||cu.chieu) ddDong[id]=cu; else delete ddDong[id]; veTickDiemDanh(id); return ddBao('ddStatus',loiDiemDanh(error),'var(--danger)'); }
   ddBao('ddStatus','Đã lưu.','var(--success)');
 }
 document.getElementById('ddKhung')?.addEventListener('change',e=>{
   const c=e.target.closest('input[data-dd]'); if(!c||!duocDiemDanh()) return;
-  const id=c.dataset.id, n=ddDoiO(ddDong[id],c.dataset.dd,c.checked);
-  ghiDiemDanh(id,n.sang,n.chieu,n.hs,n.hc);
+  const id=c.dataset.id, d=ddDong[id]||{}, n=ddDoiO(d,c.dataset.dd,c.checked);
+  ghiDiemDanh(id,n.sang,n.chieu,n.hs,n.hc,d.hsd,d.hcd);
+});
+document.getElementById('ddKhung')?.addEventListener('change',e=>{   // chọn / đổi nơi đi hỗ trợ
+  const sl=e.target.closest('select[data-dd-den]'); if(!sl||!duocDiemDanh()) return;
+  const id=sl.dataset.id, d=ddDong[id]; if(!d) return;
+  ghiDiemDanh(id,d.sang,d.chieu,d.hs,d.hc,sl.dataset.ddDen==='s'?(sl.value||null):d.hsd,sl.dataset.ddDen==='c'?(sl.value||null):d.hcd);
 });
 async function ghiTangCa(id,gio){
   const ngay=document.getElementById('ddNgay').value, cu=ddDong[id]; if(!cu||!(cu.sang||cu.chieu)) return;
@@ -13400,8 +13437,8 @@ document.getElementById('ddKhung')?.addEventListener('change',async e=>{
 });
 document.getElementById('ddKhung')?.addEventListener('click',e=>{
   const b=e.target.closest('button[data-dd-n]'); if(!b||b.disabled||!duocDiemDanh()) return;
-  const id=b.dataset.id, k=b.dataset.ddN, n=ddDoiO(ddDong[id],k,!ddBatO(ddDong[id],k));
-  ghiDiemDanh(id,n.sang,n.chieu,n.hs,n.hc);
+  const id=b.dataset.id, k=b.dataset.ddN, d=ddDong[id]||{}, n=ddDoiO(d,k,!ddBatO(d,k));
+  ghiDiemDanh(id,n.sang,n.chieu,n.hs,n.hc,d.hsd,d.hcd);
 });
 document.getElementById('ddKhung')?.addEventListener('click',async e=>{
   const b=e.target.closest('[data-dd-xoa]'); if(!b||!laChuTaiKhoan()) return;
@@ -13519,13 +13556,14 @@ document.getElementById('ddSuaKhung')?.addEventListener('click',async e=>{
 // Ngày công: cả ngày = 1, một buổi = 0,5. Hộp: cả ngày 2, một buổi 1. Hộp đã phát = hộp của các ngày đã đánh dấu phát.
 // Nhãn buổi trong file Excel: Cả ngày / Sáng / Chiều; có buổi đi hỗ trợ thì ghi rõ: "Hỗ trợ cả ngày", "Sáng + Hỗ trợ chiều"...
 function ddNhanBuoi(r,ca){
+  const dn=x=>x?' → '+(x==='Tổ may'?'May (Mút)':x):'';   // thêm nơi đi hỗ trợ nếu đã chọn
   if(!r.hs&&!r.hc) return ca?'Cả ngày':r.sang?'Sáng':'Chiều';
-  if(ca&&r.hs&&r.hc) return 'Hỗ trợ cả ngày';
-  return [r.sang?(r.hs?'Hỗ trợ sáng':'Sáng'):'',r.chieu?(r.hc?'Hỗ trợ chiều':'Chiều'):''].filter(Boolean).join(' + ');
+  if(ca&&r.hs&&r.hc&&(r.hsd||null)===(r.hcd||null)) return 'Hỗ trợ cả ngày'+dn(r.hsd);
+  return [r.sang?(r.hs?'Hỗ trợ sáng'+dn(r.hsd):'Sáng'):'',r.chieu?(r.hc?'Hỗ trợ chiều'+dn(r.hcd):'Chiều'):''].filter(Boolean).join(' + ');
 }
 function ddBangXuat(nguoi,dd,ps,tu,den,gc=[]){
   const ngay=[]; for(let d=new Date(tu+'T00:00:00');isoCuaNgay(d)<=den;d.setDate(d.getDate()+1)) ngay.push(isoCuaNgay(d));
-  const diem={}; dd.forEach(r=>{ (diem[r.nguoi_id]||(diem[r.nguoi_id]={}))[r.ngay]={sang:!!r.sang,chieu:!!r.chieu,hs:!!r.ho_tro_sang,hc:!!r.ho_tro_chieu,tc:r.tang_ca||0}; });
+  const diem={}; dd.forEach(r=>{ (diem[r.nguoi_id]||(diem[r.nguoi_id]={}))[r.ngay]={sang:!!r.sang,chieu:!!r.chieu,hs:!!r.ho_tro_sang,hc:!!r.ho_tro_chieu,hsd:r.ho_tro_sang_den||null,hcd:r.ho_tro_chieu_den||null,tc:r.tang_ca||0}; });
   const phat={}; ps.forEach(r=>{ (phat[r.nguoi_id]||(phat[r.nguoi_id]=new Set())).add(r.ngay); });
   const ghi={}; gc.forEach(r=>{ (ghi[r.nguoi_id]||(ghi[r.nguoi_id]={}))[r.ngay]=String(r.ghi_chu||'').trim(); });
   const ds=nguoi.filter(p=>p.con_dung||diem[p.id]).sort(ddThuTu);
@@ -13608,7 +13646,7 @@ document.getElementById('ddXuatTai')?.addEventListener('click',async e=>{
   try{
     const [n,d,s,g]=await Promise.all([
       supabaseSelectAll('khsx_diem_danh_nguoi','id,ten,chuc_vu,to_lam,con_dung',q=>q.order('id')),
-      supabaseSelectAll('khsx_diem_danh','nguoi_id,ngay,sang,chieu,tang_ca,ho_tro_sang,ho_tro_chieu',q=>q.gte('ngay',tu).lte('ngay',den).order('ngay').order('nguoi_id')),
+      supabaseSelectAll('khsx_diem_danh','nguoi_id,ngay,sang,chieu,tang_ca,ho_tro_sang,ho_tro_chieu,ho_tro_sang_den,ho_tro_chieu_den',q=>q.gte('ngay',tu).lte('ngay',den).order('ngay').order('nguoi_id')),
       supabaseSelectAll('khsx_phat_sua','nguoi_id,ngay',q=>q.gte('ngay',tu).lte('ngay',den).order('ngay').order('nguoi_id')),
       supabaseSelectAll('khsx_diem_danh_ghi_chu','nguoi_id,ngay,ghi_chu',q=>q.gte('ngay',tu).lte('ngay',den).order('ngay').order('nguoi_id'))]);
     const loi=n.error||d.error||s.error||g.error; if(loi) throw loi;
