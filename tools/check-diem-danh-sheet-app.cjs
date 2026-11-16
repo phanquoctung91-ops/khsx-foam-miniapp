@@ -8,7 +8,7 @@ assert.ok(!/id="ddSheetTu"|id="ddSheetDen"/.test(h), 'đã bỏ ô chọn ngày'
 co(/const DD_SHEET_API=\{mut:'[^']*',may:'[^']*'\};/);
 co(/body:JSON\.stringify\(\{token\}\)/);                  // chỉ gửi mã hỏi kết quả, không gửi dữ liệu người
 co(/\?action=result&token=\$\{token\}/);                  // hỏi lại kết quả theo mã, giống xuất báo cáo đóng gói
-co(/confirm\(`Cập nhật Sheet \$\{tenTo\} ngay\?[\s\S]{0,120}3 tab của tháng này/);
+co(/confirm\(`Cập nhật Sheet \$\{tenTo\} ngay\?[\s\S]{0,120}2 tab của tháng này/);
 co(/getElementById\('ddSheetGhi'\)[\s\S]{0,700}if\(!duocDiemDanh\(\)&&!duocPhatSua\(\)\) return;\s*if\(LOCAL_PREVIEW_MODE\)/);   // cùng quyền với nút Xuất Excel
 co(/\^https:\\\/\\\/docs\\\.google\\\.com\\\//);              // chỉ mở link Google Sheet
 const v = +h.match(/const APP_VERSION = (\d+);/)[1]; assert.ok(v >= 286); assert.match(h, new RegExp('raw-data\\.js\\?v=' + v + '"'));

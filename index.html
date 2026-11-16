@@ -2413,7 +2413,7 @@ body.mobile-view .nkx-tim{width:100%;}
         <span id="ddSheetStatus" class="save-status" aria-live="polite"></span>
         <span id="ddSheetLink"></span>
       </div>
-      <div style="font-size:12px;color:var(--text2);margin-top:6px;">Ghi lại ngay 3 tab của tháng này trong Sheet tổ đã chọn, giống lịch tự động 18:00 mỗi ngày (không cần chờ).</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:6px;">Ghi lại ngay 2 tab của tháng này (Chấm công, Tổng hợp) trong Sheet tổ đã chọn, giống lịch tự động 18:00 mỗi ngày (không cần chờ).</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
       <label style="font-size:12px;font-weight:700;color:var(--text2);">Ngày <input type="date" id="ddNgay" style="font-size:14px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);"></label>
@@ -2606,7 +2606,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=287"></script>
+<script src="raw-data.js?v=288"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4683,7 +4683,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 287;
+const APP_VERSION = 288;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -13678,7 +13678,7 @@ document.getElementById('ddSheetGhi')?.addEventListener('click',async e=>{
   if(!url) return bao(`Chưa cài địa chỉ Sheet ${tenTo}.`,'var(--danger)');
   if(!confirm(`Cập nhật Sheet ${tenTo} ngay?
 
-Ghi lại 3 tab của tháng này trong Sheet ${tenTo}.`)) return;
+Ghi lại 2 tab của tháng này (Chấm công, Tổng hợp) trong Sheet ${tenTo}.`)) return;
   nut.disabled=true; bao('Đang gửi lệnh...');
   const token='x'+Date.now()+Math.random().toString(36).slice(2,7);
   try{

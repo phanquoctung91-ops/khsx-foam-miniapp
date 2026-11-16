@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const gs = fs.readFileSync(path.resolve(__dirname, '..', 'apps-script/diem-danh-trang-tinh/Code.gs'), 'utf8');
 const kho = {}, ctx = { CacheService: { getScriptCache: () => ({ get: k => (k === 'kq_ok1' ? '{"done":true,"success":true}' : kho[k] || null), put: (k, v) => { kho[k] = v; } }) }, ContentService: { createTextOutput: t => ({ t, setMimeType(m) { this.m = m; return this; } }), MimeType: { JAVASCRIPT: 'js', JSON: 'json' } } }; vm.createContext(ctx);
-vm.runInContext(gs + ';this.F={locTo,taoKhoang,khoangThang,kyHieu,gioNguoiNgay,xayChamCong,xayTongHopTo,xayGhiChu,doGet,doPost};', ctx);
+vm.runInContext(gs + ';this.F={locTo,taoKhoang,khoangThang,kyHieu,gioNguoiNgay,xayChamCong,xayTongHopTo,xayGhiChu,doGet,doPost,giaiDoan,hangCuaDen,tinhGioHang,xayGioCong,xayTabTongHop,nhanDich};', ctx);
 const F = ctx.F, J = x => JSON.parse(JSON.stringify(x)), gan = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' != ' + b);
 const T11 = () => F.khoangThang(2026, 11);
 
@@ -67,7 +67,7 @@ console.log('PASS khoảng tuỳ chọn');
 
 // 5) Tổng hợp tổ (tháng, Mút)
 const th = J(F.xayTongHopTo(J(du), T11(), 'mut')), t = Object.fromEntries(th.bang1.map(r => [r[0], r]));
-assert.deepEqual(th.bang1[0], ['Tổ', 'Số người', 'Ngày công', 'Giờ làm ở tổ', 'Giờ đi hỗ trợ', 'Giờ tăng ca']);
+assert.deepEqual(th.bang1[0], ['Tổ', 'Số người', 'Ngày công', 'Giờ làm ở tổ', 'Giờ đi hỗ trợ', 'Giờ tăng ca', 'Giờ nhận hỗ trợ', 'Tổng giờ tính cho tổ']);
 gan(t['Tổ dán 1'][3], 4.25 + 4.25 + 11 + 10 + 8 + 3.75); gan(t['Tổ dán 1'][4], 3.75 + 8 + 4.25); gan(t['Tổ dán 1'][5], 5);
 assert.equal(t['Tổ dán 1'][1], 5); assert.equal(t['Kho'][1], 1); assert.equal(t['Cả xưởng'][1], 6);
 const b2 = th.bang2, d9 = b2.find(r => r[0] === 9);
