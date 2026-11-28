@@ -26,7 +26,6 @@
     --bg:#f3f3f3; --card:#ffffff; --border:#e6e0e3; --text:#171717; --text2:#525252;
     --sidebar-bg:#efe8ec;
     --primary:#c41a53; --primary-l:#fbe6ee; --primary-dark:#8e0e3b;
-    --brand-light:#b3134b; --brand-light-l:#fbe6ee;
     --success:#177349; --success-l:#e4f4ec;
     --warning:#8a5a10; --warning-l:#fbf0dc;
     --danger:#b42323; --danger-l:#fbe8e8;
@@ -40,7 +39,6 @@
     --bg:#12040a; --card:#1c0710; --border:#3a1524; --text:#e7c9d4; --text2:#b489a0;
     --sidebar-bg:#0c0307;
     --primary:#ff5c93; --primary-l:#3a0d1c; --primary-dark:#ffa3c2;
-    --brand-light:#ff5c93; --brand-light-l:#3a0d1c;
     --success:#4cc38a; --success-l:#10291f;
     --warning:#d6a44b; --warning-l:#2e2413;
     --danger:#ff7b7b; --danger-l:#2e1616;
@@ -74,7 +72,7 @@
   body.dark-mode .tab-btn.active{color:var(--primary)!important;box-shadow:0 0 14px rgba(243,68,126,.24);}
   body.dark-mode .table-scroll,body.dark-mode table td{background:var(--card);color:var(--text);border-color:var(--border);}
   body.dark-mode tr:hover td{background:#231419!important;}
-  body.dark-mode .modal-overlay,body.dark-mode [id$="Modal"]{color:var(--text);}
+  body.dark-mode [id$="Modal"]{color:var(--text);}
   body.dark-mode [id$="Modal"]>div,body.dark-mode #loginOverlay>div{background:linear-gradient(145deg,#1f1216,#14090d)!important;color:var(--text)!important;border-color:var(--border)!important;}
   body.dark-mode [id$="Modal"] [style*="background:#faf9f9"],
   body.dark-mode [id$="Modal"] [style*="background:#fbfbfb"],
@@ -83,13 +81,12 @@
   body.dark-mode [id$="Modal"] [style*="background:white"]{background:#231419!important;color:var(--text)!important;border-color:var(--border)!important;}
   body.dark-mode [id$="Modal"] [style*="background:#fdf2f1"],
   body.dark-mode [id$="Modal"] [style*="background:#fdecea"]{background:var(--danger-l)!important;color:var(--danger)!important;border-color:var(--danger)!important;}
-  body.dark-mode .tabs,body.dark-mode .team-card,body.dark-mode .stage-summary-item,
+  body.dark-mode .tabs,body.dark-mode .stage-summary-item,
   body.dark-mode .capacity-filters,body.dark-mode .capacity-section,
   body.dark-mode .wf-step,body.dark-mode .management-tools-menu button,
   body.dark-mode #supabaseTelegramAdmin,body.dark-mode #autoPlanTable tbody,
   body.dark-mode #progressTable tbody{background:#2f161e!important;color:var(--text)!important;border-color:var(--border)!important;}
-  body.dark-mode .wf-step span,body.dark-mode .wf-note,body.dark-mode .capacity-note,
-  body.dark-mode .team-card .to-label,body.dark-mode .stage-summary-item,
+  body.dark-mode .wf-step span,body.dark-mode .wf-note,body.dark-mode .capacity-note,body.dark-mode .stage-summary-item,
   body.dark-mode #supabaseTelegramAdmin [style*="color:#781f3d"]{color:var(--text2)!important;}
   body.dark-mode .wf-note{background:#2e2413!important;border-color:var(--warning)!important;}
   /* Các bảng này bật/tắt bằng panel.style.display=... trong JS, thao tác đó khiến trình
@@ -111,10 +108,8 @@
   body.dark-mode tr.row-ghost td,body.dark-mode tr.row-baohanh td,body.dark-mode tr.row-uutien td,
   body.dark-mode tr.row-split-source td{background:#231419!important;border-color:var(--border)!important;}
   body.dark-mode #autoPlanTable tbody tr,body.dark-mode #progressTable tbody tr{background:#2f161e!important;border-color:var(--border)!important;}
-  body.dark-mode .ops-command-center{background:linear-gradient(145deg,#1f1216,#14090d)!important;border-color:var(--border)!important;box-shadow:var(--shadow);}
   body.dark-mode .ops-stage-card{background:#2f161e!important;border-color:var(--border)!important;}
   body.dark-mode .ops-stage-name,body.dark-mode .ops-stage-value,body.dark-mode .ops-stage-meta strong{color:var(--text)!important;}
-  body.dark-mode .ops-alert-strip{background:#2e2413!important;color:var(--text)!important;}
   body.dark-mode .employee-capacity-alert{background:#2e2413!important;color:var(--text)!important;}
   body.dark-mode .employee-order-card{background:#2f161e!important;border-color:var(--border)!important;box-shadow:var(--shadow);}
   body.dark-mode .employee-order-title,body.dark-mode .employee-order-plan strong{color:var(--text)!important;}
@@ -140,7 +135,6 @@
   header{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
   header .htext h1{font-size:21px;font-weight:700;margin:0 0 4px;letter-spacing:-0.2px;}
   header .htext p{margin:0;color:var(--text2);font-size:13px;}
-  header .hbadge{background:var(--primary-l);color:var(--primary-dark);font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:20px;white-space:nowrap;}
 
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:24px;}
   .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);border-top:3px solid var(--primary);}
@@ -398,17 +392,12 @@
 
   .chart-wrap{position:relative;width:100%;}
 
-  .team-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;}
-  .team-card{background:#faf9f9;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
-  .team-card .to-label{font-size:11.5px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:0.3px;}
-  .team-card .rate{font-size:21px;font-weight:700;margin:5px 0;}
+  
+  
 
-  .alert-item{display:flex;gap:12px;padding:11px 4px;border-bottom:1px solid #f4f2f3;font-size:12.5px;align-items:flex-start;}
-  .alert-item:last-child{border-bottom:none;}
-  .alert-date{color:var(--text2);min-width:82px;font-weight:600;}
+  
 
-  .legend-row{display:flex;gap:18px;font-size:12px;color:var(--text2);margin-bottom:12px;flex-wrap:wrap;}
-  .legend-row span{display:flex;align-items:center;gap:6px;font-weight:500;}
+  
   .dot{width:9px;height:9px;border-radius:3px;display:inline-block;}
 
   footer{text-align:center;color:var(--text2);font-size:11.5px;margin-top:32px;padding-top:16px;border-top:1px solid var(--border);}
@@ -418,10 +407,8 @@
   .primary-btn:hover:not(:disabled){background:var(--primary-dark);}
   textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;padding:10px;border-radius:9px;border:1px solid var(--border);background:#fcfbfb;width:100%;resize:vertical;}
   textarea:focus{outline:none;border-color:var(--primary);background:#fff;}
-  .manual-entry-row{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid #f4f2f3;font-size:12.5px;}
-  .manual-entry-row:last-child{border-bottom:none;}
-  .del-btn{background:none;border:1px solid var(--border);color:var(--danger);font-size:11.5px;padding:4px 10px;border-radius:7px;cursor:pointer;}
-  .del-btn:hover{background:var(--danger-l);}
+  
+  
   .save-status{font-size:12.5px;margin-left:4px;}
   .viec-dem{display:none;margin-left:6px;min-width:18px;padding:1px 6px;border-radius:9px;background:var(--warning);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;box-sizing:border-box;}
   .viec-dem.tre{background:var(--danger);}
@@ -482,7 +469,6 @@
   .data-integrity-alert summary{cursor:pointer;font-weight:800;}
   .data-integrity-list{margin-top:7px;display:grid;gap:5px;}
   select.to-select{width:100%;min-width:0;max-width:100%;padding-left:7px;padding-right:24px;}
-  select.to-select-empty{color:var(--text2);font-style:italic;}
   select.spinoff-to-select, select.support-day-select{width:100%;min-width:0;max-width:100%;font-size:11px;padding:4px 22px 4px 5px;border-radius:6px;}
   .to-tick-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;}
   button.to-tick-btn{border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text2);
@@ -508,7 +494,6 @@
   .stage-hint.drop{color:var(--danger);}
   .stage-hint.wait{color:var(--accent);}
   .stage-total{font-size:14px;font-weight:800;color:var(--text);padding:6px 0;}
-  .stage-readonly{font-size:13px;font-weight:800;color:var(--text);text-align:center;}
   .status-over{display:block;margin-top:4px;color:#d0245d;font-size:11px;font-weight:800;}
   .group-chip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:100px;max-width:100%;min-height:34px;text-align:center;vertical-align:middle;margin:1px 2px;padding:3px 7px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:break-word;border:1px solid transparent;}
   .group-thanh-cong{background:#e4f4ec;color:#146c45;border-color:#9fd6b8;}
@@ -734,7 +719,6 @@
   /* Khách xem Năng lực nhưng không xuất Excel / mở chi tiết từng người (cần quyền quản lý) — ẩn để không có nút bấm không ra gì */
   body.public-view-mode #exportCapacityStatsBtn{display:none !important;}
   body.role-chi-xem .only-editor{display:none !important;}
-  body.role-nhan-vien .tab-overview{display:none !important;}
   /* Nhân viên mỗi công đoạn chỉ thấy đúng cột mình cần nhập. Quản lý và khách xem
      không có các class stage-view-* nên vẫn thấy đủ ba công đoạn để đối chiếu. */
   body.stage-view-dan #progressTable [data-stage-col]:not([data-stage-col="dan"]),
@@ -786,7 +770,6 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   @media(max-width:900px){ .btn-row{grid-template-columns:repeat(3,1fr);} }
   @media(max-width:560px){ .btn-row{grid-template-columns:repeat(2,1fr);} }
-
 
   /* ============================================================
      GIAO DIỆN ĐIỆN THOẠI (màn dọc hẹp) — đợt 1: khung
@@ -1344,7 +1327,6 @@
     .team-ring-list .k{white-space:nowrap;}
     .tabs{padding:4px;}
     .tab-btn{padding:8px 12px;font-size:12px;}
-    header .hbadge{font-size:10.5px;padding:5px 10px;}
     footer{font-size:10.5px;}
   }
   /* ---- Telegram Mini App: gọn, một luồng cuộn, không vỡ hàng trên màn hình hẹp ---- */
@@ -1430,13 +1412,9 @@
   }
   .team-ring-extra{font-size:10.5px;color:var(--accent);font-weight:600;margin-top:2px;}
   /* ---- Khung điều hành mới: lớp hiển thị song song, không thay logic/bảng cũ ---- */
-  .ops-command-center{margin:2px 0 16px;padding:16px;border:1px solid #efd7df;border-radius:16px;background:linear-gradient(145deg,#fcfbfb 0%,#fff 55%,#f9f7f8 100%);box-shadow:0 8px 24px rgba(105,31,56,.08);}
-  .ops-command-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px;}
-  .ops-command-title{font-size:14px;font-weight:800;color:var(--primary);letter-spacing:.01em;}
-  .ops-command-sub{margin-top:3px;font-size:11px;color:var(--text2);}
-  .ops-live-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 9px;border-radius:999px;background:var(--success-l);color:var(--success);font-size:10px;font-weight:800;}
-  .ops-live-pill::before{content:'';width:7px;height:7px;border-radius:50%;background:#52b57b;box-shadow:0 0 0 4px rgba(82,181,123,.16);}
-  .ops-stage-flow{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:stretch;gap:8px;}
+  
+  
+  
   .ops-stage-arrow{display:flex;align-items:center;justify-content:center;color:#b78c9a;font-size:20px;font-weight:700;}
   .ops-stage-card{position:relative;min-width:0;padding:13px;border:1px solid #efdce2;border-radius:13px;background:#fff;overflow:hidden;}
   .ops-stage-card::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:var(--stage-color,var(--primary));}
@@ -1452,13 +1430,10 @@
   .ops-stage-value{font-size:25px;font-weight:850;color:#37131f;line-height:1;}
   .ops-stage-meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--text2);font-size:10.5px;}
   .ops-stage-meta strong{color:#301b22;}
-  .ops-alert-strip{display:none;align-items:flex-start;gap:9px;margin-top:11px;padding:9px 11px;border-radius:10px;background:#fff3e2;color:#8a5200;font-size:11px;line-height:1.4;}
-  .ops-alert-strip.show{display:flex;}
+  
   @media(max-width:700px){
-    .ops-command-center{padding:12px 10px;border-radius:13px;}
-    .ops-command-head{align-items:flex-start;}
-    .ops-command-sub{max-width:210px;}
-    .ops-stage-flow{grid-template-columns:1fr;gap:7px;}
+    
+    
     .ops-stage-arrow{height:10px;font-size:0;}
     .ops-stage-arrow::after{content:'↓';font-size:15px;line-height:10px;}
     .ops-stage-card{padding:11px 12px;}
@@ -2616,7 +2591,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=289"></script>
+<script src="raw-data.js?v=290"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -2954,7 +2929,6 @@ function taoCauBaoCaoKrTuan(nam,thang,hienTai=new Date()){
   // dùng kế hoạch KHSX lấy từ sheet công ty cho tháng như bản Việc 11 vẫn làm — anh Tùng
   // xác nhận Việc 11 mới chỉ sửa câu chữ, chưa sửa đúng bản chất công thức.
   const dailyRate=target/registered.length;
-  const monthAllKeys=keysBetween(`${monthPrefix}-01`,`${monthPrefix}-31`);
   const monthElapsedKeys=keysBetween(`${monthPrefix}-01`,cutoffIso);
   const monthOutput=tongKpiTuRowsTheoKeys(monthElapsedKeys).throughput;
   const monthDates=registered.filter(iso=>iso.startsWith(monthPrefix));
@@ -4731,7 +4705,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 289;
+const APP_VERSION = 290;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -14294,8 +14268,6 @@ async function bootstrap(){
     const guestOverlay=document.getElementById('loginOverlay');
     if(guestOverlay) guestOverlay.style.display='none';
     applyRoleUI();
-    const monthlyTab=document.querySelector('.tab-btn[data-tab="monthly"]');
-    const khsxTab=document.querySelector('.tab-btn[data-tab="autoplan"]');
     // Giữ cùng tên và biểu tượng với quản lý; quyền xem vẫn theo role chi_xem.
   }
   if(TELEGRAM_WEBAPP){
