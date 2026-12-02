@@ -333,6 +333,11 @@
   .cell-note{margin-top:5px;font-size:10.5px;line-height:1.3;color:var(--text2);font-weight:500;}
   .employee-mobile-summary,.employee-mobile-group{display:none;}
   tbody tr:hover td{background:#faf9f9;}
+  .dd-tc-bar{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:13px;color:var(--text);}
+  .dd-tc-bar .dd-tc-vuot{color:var(--danger);font-weight:800;}
+  .dd-tc-bar .dd-tc-canh{flex-basis:100%;color:var(--danger);font-weight:700;font-size:12.5px;}
+  .dd-tc-bar .dd-tc-form{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .dd-tc-bar .dd-tc-form input{width:84px;font-size:14px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);}
   .table-scroll{overflow-x:auto;max-height:520px;overflow-y:auto;border-radius:10px;border:1px solid var(--border);}
   .table-scroll table{border:none;}
   /* v289 (anh Tùng 25/11/2026): trên điện thoại hai quy tắc .table-scroll bên dưới khóa cuộn ngang, nên cột Số lượng của Bảng đặt áo / phôi bị cắt và không kéo được.
@@ -2405,6 +2410,7 @@ body.mobile-view .nkx-tim{width:100%;}
       <button type="button" id="ddHomNayBtn" class="capacity-quick-btn">Hôm nay</button>
       <span id="ddStatus" class="save-status" aria-live="polite"></span>
     </div>
+    <div id="ddTcBar" class="dd-tc-bar" style="display:none;"></div>
     <div class="bom-chip-row" id="ddNhom" style="margin-bottom:8px;min-height:34px;"></div>
     <div class="bom-chip-row" id="ddLoc" style="margin-bottom:8px;"></div>
     <div id="ddKhung">
@@ -2591,7 +2597,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=290"></script>
+<script src="raw-data.js?v=291"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4705,7 +4711,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 290;
+const APP_VERSION = 291;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -13369,7 +13375,7 @@ async function taiDiemDanh(){
   // an_tu_ngay: tài khoản đã thu hồi thì từ ngày đó trở đi không hiện (ngày cũ vẫn hiện nhờ có điểm danh)
   const dangDung=p=>p.con_dung&&!(p.an_tu_ngay&&ngay>=p.an_tu_ngay);
   ddNguoi=(n.data||[]).filter(p=>dangDung(p)||ddDong[p.id]||ddGhiChu[p.id]).map(p=>({...p,nghi:!dangDung(p)}));
-  ddBao('ddStatus',''); veDiemDanh();
+  ddBao('ddStatus',''); veDiemDanh(); ddTcTai();
 }
 // Khối Tăng ca của một người (dùng cả khi vẽ cả danh sách lẫn khi chỉ cập nhật tại chỗ một người)
 function ddTcKhoi(p,r,tat){
@@ -13448,12 +13454,67 @@ document.getElementById('ddKhung')?.addEventListener('change',e=>{   // chọn /
   const id=sl.dataset.id, d=ddDong[id]; if(!d) return;
   ghiDiemDanh(id,d.sang,d.chieu,d.hs,d.hc,sl.dataset.ddDen==='s'?(sl.value||null):d.hsd,sl.dataset.ddDen==='c'?(sl.value||null):d.hcd);
 });
+// ===== Hạn mức giờ tăng ca theo tháng (anh Tùng duyệt 01/12/2026): chỉ cảnh báo, không chặn lưu =====
+const DD_TC_TO_MUT=['Tổ dán 1','Tổ dán 2','Tổ dán 3','Tổ dán 4','Tổ dán 5','Tổ may','Tổ đóng gói','Hỗ trợ'];
+function ddTcNhom(p){   // giống private.khsx_tc_nhom trong migration 20261201100000
+  if(!p) return null;
+  if(p.chuc_vu==='Trưởng Nhóm'||p.chuc_vu==='Tổ trưởng sản xuất') return 'mut';
+  if(p.chuc_vu==='Thủ kho') return 'kho';
+  if(p.chuc_vu==='Công nhân'){ if(DD_TC_TO_MUT.includes(p.to_lam)) return 'mut'; if(p.to_lam==='Phụ kho') return 'kho'; }
+  return null;
+}
+function ddTcCanhBao(d){   // d = kết quả khsx_tang_ca_dang_ky_doc_v1; tháng chưa đăng ký thì không cảnh báo
+  if(!d||!d.dang_ky) return [];
+  const o=[], m=(d.dung_mut||0)-(d.gio_mut||0), k=(d.dung_kho||0)-(d.gio_kho||0), t=((d.dung_mut||0)+(d.dung_kho||0))-((d.gio_mut||0)+(d.gio_kho||0));
+  if(m>0) o.push(`Sản xuất mút vượt ${m} giờ (${d.dung_mut}/${d.gio_mut})`);
+  if(k>0) o.push(`Kho vượt ${k} giờ (${d.dung_kho}/${d.gio_kho})`);
+  if(t>0) o.push(`Tổng 2 nhóm vượt ${t} giờ so với tổng đăng ký (${(d.dung_mut||0)+(d.dung_kho||0)}/${(d.gio_mut||0)+(d.gio_kho||0)})`);
+  return o;
+}
+let ddTcDuLieu=null, ddTcFormMo=false, ddTcLan=0;
+function ddTcVe(){
+  const o=document.getElementById('ddTcBar'); if(!o) return;
+  const d=ddTcDuLieu;
+  if(!d){ o.style.display='none'; o.innerHTML=''; return; }
+  const th=String(d.thang||'').slice(0,7).split('-').reverse().join('/');
+  const cb=ddTcCanhBao(d);
+  const phan=(ten,dung,gio)=>{ const vuot=d.dang_ky&&dung>gio; return `<span class="${vuot?'dd-tc-vuot':''}">${ten} ${dung}${d.dang_ky?'/'+gio:''} giờ${vuot?' · vượt':''}</span>`; };
+  let h=`<b>Tăng ca tháng ${thoatHtml(th)}</b>${phan('Sản xuất mút',d.dung_mut||0,d.gio_mut||0)}${phan('Kho',d.dung_kho||0,d.gio_kho||0)}`;
+  if(!d.dang_ky) h+='<span style="color:var(--text2);">Chưa đăng ký giờ</span>';
+  if(laChuTaiKhoan()) h+=`<button type="button" class="capacity-quick-btn" data-dd-tc-dk="1">${d.dang_ky?'Sửa':'Đăng ký'} giờ tháng</button>`;
+  if(cb.length) h+=`<div class="dd-tc-canh" role="alert">⚠ ${cb.map(thoatHtml).join(' · ')}</div>`;
+  if(laChuTaiKhoan()&&ddTcFormMo) h+=`<div class="dd-tc-form"><label>Sản xuất mút <input type="number" id="ddTcMut" min="0" max="9999" inputmode="numeric" value="${d.dang_ky?d.gio_mut:''}"></label><label>Kho <input type="number" id="ddTcKho" min="0" max="9999" inputmode="numeric" value="${d.dang_ky?d.gio_kho:''}"></label><button type="button" class="primary-btn" data-dd-tc-luu="1" style="width:auto;padding:7px 14px;">Lưu</button><button type="button" class="capacity-quick-btn" data-dd-tc-dk="0">Đóng</button></div>`;
+  o.innerHTML=h; o.style.display='flex';
+}
+async function ddTcTai(){
+  const ngay=document.getElementById('ddNgay')?.value; if(!ngay||!supabaseDb||!duocDiemDanh()) return null;
+  const lan=++ddTcLan;
+  const {data,error}=await supabaseDb.rpc('khsx_tang_ca_dang_ky_doc_v1',{p_thang:ngay.slice(0,7)+'-01'});
+  if(lan!==ddTcLan) return null;
+  ddTcDuLieu=error?null:data; ddTcVe(); return ddTcDuLieu;
+}
+async function ddTcLuu(){
+  const ngay=document.getElementById('ddNgay')?.value; if(!ngay||!laChuTaiKhoan()) return;
+  const so=id=>{ const t=String(document.getElementById(id)?.value??'').trim(); return t===''?NaN:Number(t); };   // ô trống là chưa nhập, không phải 0 giờ
+  const m=so('ddTcMut'), k=so('ddTcKho');
+  if(![m,k].every(v=>Number.isInteger(v)&&v>=0&&v<=9999)) return ddBao('ddStatus','Nhập số giờ nguyên từ 0 đến 9999 cho cả 2 nhóm.','var(--danger)');
+  ddBao('ddStatus','Đang lưu...');
+  const {error}=await supabaseDb.rpc('khsx_tang_ca_dang_ky_ghi_v1',{p_thang:ngay.slice(0,7)+'-01',p_gio_mut:m,p_gio_kho:k});
+  if(error) return ddBao('ddStatus',`Chưa lưu được hạn mức: ${error.message||error}`,'var(--danger)');
+  ddTcFormMo=false; await ddTcTai(); ddBao('ddStatus',`Đã đăng ký tăng ca tháng: mút ${m} giờ, kho ${k} giờ.`,'var(--success)');
+}
+document.getElementById('ddTcBar')?.addEventListener('click',e=>{
+  const dk=e.target.closest('button[data-dd-tc-dk]'); if(dk){ ddTcFormMo=dk.dataset.ddTcDk==='1'; ddTcVe(); return; }
+  if(e.target.closest('button[data-dd-tc-luu]')) ddTcLuu();
+});
 async function ghiTangCa(id,gio){
   const ngay=document.getElementById('ddNgay').value, cu=ddDong[id]; if(!cu||!(cu.sang||cu.chieu)) return;
   const truoc=cu.tc||0; cu.tc=gio; veTickDiemDanh(id); ddBao('ddStatus','Đang lưu...');
   const {error}=await supabaseDb.rpc('khsx_diem_danh_tang_ca_v1',{p_nguoi:id,p_ngay:ngay,p_gio:gio||null});
   if(error){ cu.tc=truoc; veTickDiemDanh(id); return ddBao('ddStatus',loiDiemDanh(error),'var(--danger)'); }
   ddBao('ddStatus',gio?`Đã lưu tăng ca ${gio}h.`:'Đã bỏ tăng ca.','var(--success)');
+  const d=await ddTcTai(), cb=ddTcCanhBao(d);
+  if(gio&&cb.length) ddBao('ddStatus',`Đã lưu tăng ca ${gio}h · ⚠ ${cb.join(' · ')}`,'var(--danger)');
 }
 document.getElementById('ddKhung')?.addEventListener('click',e=>{
   const b=e.target.closest('button[data-dd-tc-mo]'); if(!b||b.disabled||!duocDiemDanh()) return;
