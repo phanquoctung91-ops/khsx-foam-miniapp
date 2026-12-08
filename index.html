@@ -627,7 +627,7 @@
   .dd-den label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text2);}
   .dd-den select{flex:1;min-width:0;font-size:13px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);}
   .dd-den select.thieu{border-color:var(--warning);background:#fff8e6;color:#7a5200;}
-  .dd-tab .c-den{width:190px;}
+  .dd-tab .c-den{width:140px;}
   .dd-nut:disabled{opacity:.45;cursor:not-allowed;}
   .dd-tc-mo{min-height:34px;padding:0 10px;font-size:13px;}
   .dd-tc-gio{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;}
@@ -645,10 +645,11 @@
   .dd-tab th{white-space:nowrap;padding:8px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.2px;height:auto;min-height:0;line-height:1.2;}
   .dd-tab thead tr{height:auto;}
   .dd-tab td{padding:7px 6px;vertical-align:middle;border-top:1px solid var(--border);overflow:hidden;}
-  .dd-tab .c-ten{width:19%;font-weight:600;white-space:normal;overflow-wrap:anywhere;}
-  .dd-tab .c-ten .bom-nhan{display:inline-block;white-space:nowrap;margin-top:2px;}.dd-tab .c-cv{width:22%;}.dd-tab .c-viec{width:12%;}.dd-tab .c-cb{width:54px;text-align:center;}.dd-tab .c-ht{width:62px;}.dd-tab th.c-ht{white-space:normal;color:var(--warning);}
-  .dd-tab .c-tc{width:186px;text-align:center;overflow:visible;}.dd-tab .c-gc{width:auto;}.dd-tab .c-xoa{width:54px;text-align:center;}
+  .dd-tab .c-ten{width:130px;font-weight:600;white-space:normal;overflow-wrap:anywhere;}
+  .dd-tab .c-ten .bom-nhan{display:inline-block;white-space:nowrap;margin-top:2px;}.dd-tab .c-cv{width:170px;}.dd-tab .c-viec{width:150px;}.dd-tab .c-cb{width:54px;text-align:center;}.dd-tab .c-ht{width:62px;}.dd-tab th.c-ht{white-space:normal;color:var(--warning);}
+  .dd-tab .c-tc{width:176px;text-align:center;overflow:visible;}.dd-tab .c-gc{width:auto;}   /* v292: Ghi chú lấy phần còn lại; bảng có min-width để luôn còn ≥170px, màn hẹp thì cuộn ngang (trước đây cột bị bóp về 0px ở màn dưới ~1700px) */.dd-tab .c-xoa{width:54px;text-align:center;}
   .dd-tab:not(.dd-co-viec) .c-viec{display:none;}
+  .dd-tab.dd-co-viec{min-width:1280px!important;}
   .dd-tab td.c-cv{white-space:nowrap;}
   .dd-tab td.c-cv select{width:calc(50% - 5px);min-width:0;max-width:none;font-size:12px;padding:4px 4px;vertical-align:middle;}
   .dd-tab td.c-cv select+select{margin-left:2px;}
@@ -1518,6 +1519,18 @@ html.khsx-fast-session #loginOverlay{display:none !important;}
   .employee-order-title{font-size:15px;font-weight:850;color:#3d1724;line-height:1.25;}
   .employee-order-note{margin-top:7px;padding:7px 9px 7px 10px;border-left:4px solid var(--danger);border-radius:8px;background:var(--warning-l);color:var(--danger);font-size:14px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;}
   .employee-order-note::before{content:'📝 ';}
+  .employee-order-note{cursor:pointer;}
+  .employee-order-note:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
+  .employee-order-note::after{content:' 🔍';font-size:12px;opacity:.7;}
+  @keyframes ghiChuNhay{0%,100%{background:var(--warning-l);color:var(--danger);}50%{background:#d92d20;color:#fff;}}
+  .employee-order-note.chua-xem{animation:ghiChuNhay 1.1s ease-in-out infinite;}
+  @media (prefers-reduced-motion:reduce){ .employee-order-note.chua-xem{animation:none;background:#d92d20;color:#fff;} }
+  .ghi-chu-popup{position:fixed;inset:0;z-index:9500;background:rgba(16,11,13,.55);display:flex;align-items:center;justify-content:center;padding:18px;}
+  .ghi-chu-popup .gcp-hop{background:var(--card);color:var(--text);border-radius:16px;max-width:640px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;}
+  .ghi-chu-popup .gcp-dau{padding:16px 20px 10px;font-size:15px;font-weight:800;color:var(--text2);border-bottom:1px solid var(--border);overflow-wrap:anywhere;}
+  .ghi-chu-popup .gcp-nd{padding:18px 20px;font-size:22px;line-height:1.5;font-weight:700;color:var(--danger);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;}
+  .ghi-chu-popup .gcp-chan{padding:12px 20px 16px;text-align:right;border-top:1px solid var(--border);}
+  .ghi-chu-popup .gcp-chan button{font-size:16px;font-weight:800;padding:10px 26px;border-radius:12px;border:0;background:var(--primary);color:#fff;cursor:pointer;}
   .employee-order-plan{text-align:center;color:var(--text2);font-size:9px;}
   .employee-order-plan strong{display:block;color:#3d1724;font-size:18px;}
   .employee-order-entry .stage-cell{display:block;}
@@ -2414,7 +2427,7 @@ body.mobile-view .nkx-tim{width:100%;}
     <div class="bom-chip-row" id="ddNhom" style="margin-bottom:8px;min-height:34px;"></div>
     <div class="bom-chip-row" id="ddLoc" style="margin-bottom:8px;"></div>
     <div id="ddKhung">
-    <div class="table-scroll dd-bang-ngang" style="max-height:none;"><table class="dd-tab" style="min-width:960px;">
+    <div class="table-scroll dd-bang-ngang" style="max-height:none;"><table class="dd-tab" style="min-width:1130px;">
       <thead><tr><th class="c-ten">Tên</th><th class="c-cv">Chức vụ / Tổ</th><th class="c-viec">Việc làm</th><th class="c-cb">Cả ngày</th><th class="c-cb">Sáng</th><th class="c-cb">Chiều</th><th class="c-cb c-ht" title="Buổi sáng đi hỗ trợ tổ khác (không làm ở tổ gốc)">Hỗ trợ<br>sáng</th><th class="c-cb c-ht" title="Buổi chiều đi hỗ trợ tổ khác (không làm ở tổ gốc)">Hỗ trợ<br>chiều</th><th class="c-den" title="Nơi đi hỗ trợ: giờ công tính cho tổ nhận">Hỗ trợ đến</th><th class="c-tc">Tăng ca</th><th class="c-gc">Ghi chú</th><th class="c-xoa"></th></tr></thead>
       <tbody id="ddBang"></tbody>
     </table></div>
@@ -2597,7 +2610,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=291"></script>
+<script src="raw-data.js?v=294"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4711,7 +4724,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 291;
+const APP_VERSION = 294;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -10336,12 +10349,51 @@ function renderEmployeeStageWorkspace(rows,stage,dayVal){
     const reference=inputFor(o), note=[o.ghi_chu,changeNoteHtml(o)].filter(Boolean).join(' · ');
     const team=assignments[o.id]?.to||'Chưa gán tổ';
     const priority=laUuTien(o.id);
-    return `<article class="employee-order-card${priority?' is-priority':''}" data-order-id="${o.id}"><div class="employee-order-main"><div>${priority?'<span class="employee-priority-flag">ƯU TIÊN GẤP</span>':''}<div class="employee-order-title">${thoatHtml(o.dong||'-')} · ${kichThuocHtml(o)}</div>${note?`<div class="employee-order-note">${thoatHtml(String(o.ghi_chu||''))}</div>`:''}</div><div class="employee-order-plan">${stage==='dan'?'Kế hoạch':stage==='may'?'Đã dán':'Đã may'}<strong>${reference.toLocaleString('vi-VN')}</strong></div><div class="employee-order-entry">${oNhapCongDoanHtml(o,dayVal,stage)}</div></div><div class="employee-order-meta"><span>${thoatHtml(team)}</span><span>${nhomDonHangHtml(o)}</span><span>${o.date!==dayVal?`Gốc ${o.date}`:'Trong ngày'}</span></div></article>`;
+    return `<article class="employee-order-card${priority?' is-priority':''}" data-order-id="${o.id}"><div class="employee-order-main"><div>${priority?'<span class="employee-priority-flag">ƯU TIÊN GẤP</span>':''}<div class="employee-order-title">${thoatHtml(o.dong||'-')} · ${kichThuocHtml(o)}</div>${note?`<div class="employee-order-note${ghiChuChuaXem(o.id,o.ghi_chu)?' chua-xem':''}" role="button" tabindex="0" title="Bấm để xem ghi chú cỡ lớn">${thoatHtml(String(o.ghi_chu||''))}</div>`:''}</div><div class="employee-order-plan">${stage==='dan'?'Kế hoạch':stage==='may'?'Đã dán':'Đã may'}<strong>${reference.toLocaleString('vi-VN')}</strong></div><div class="employee-order-entry">${oNhapCongDoanHtml(o,dayVal,stage)}</div></div><div class="employee-order-meta"><span>${thoatHtml(team)}</span><span>${nhomDonHangHtml(o)}</span><span>${o.date!==dayVal?`Gốc ${o.date}`:'Trong ngày'}</span></div></article>`;
   }).join('');
 }
 
 // Vẽ lại bảng / thẻ tổ trong lúc đang gõ số (tổ khác vừa nhập, số mình vừa lưu xong...) thì giữ
 // nguyên ô đang gõ cùng chữ đã gõ (lỗi 25/09/2026: ô đang gõ bị xoá, bàn phím đóng, mất số).
+// Bấm ô ghi chú đỏ trên thẻ đơn (màn công đoạn) thì phóng to thành popup cho dễ đọc (anh Tùng 08/12/2026)
+// khoá lưu viết thẳng trong hàm (không dùng const cấp cao) để hàm gọi được dù lần vẽ đầu chạy trước dòng này
+function bamGhiChu(t){ let h=5381; const x=String(t||'').trim(); for(let i=0;i<x.length;i++) h=((h*33)^x.charCodeAt(i))>>>0; return h.toString(36); }
+function docGhiChuXem(){ try{ const a=JSON.parse(localStorage.getItem('khsx_ghi_chu_da_xem_v1')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function ghiChuChuaXem(id,text){
+  if(!String(text||'').trim()) return false;
+  const k=String(id)+'|'+bamGhiChu(text); return !docGhiChuXem().includes(k);
+}
+function danhDauGhiChuDaXem(id,text){
+  const k=String(id)+'|'+bamGhiChu(text), ds=docGhiChuXem().filter(x=>x!==k); ds.push(k);
+  try{ localStorage.setItem('khsx_ghi_chu_da_xem_v1',JSON.stringify(ds.slice(-800))); }catch(e){}   // máy chặn lưu thì chỉ mất việc nhớ, không lỗi
+}
+let gcpTruoc=null;
+function dongGhiChuPopup(){
+  const o=document.getElementById('ghiChuPopup'); if(!o) return;
+  o.remove(); document.removeEventListener('keydown',gcpPhim,true);
+  if(gcpTruoc&&document.contains(gcpTruoc)) gcpTruoc.focus(); gcpTruoc=null;
+}
+function gcpPhim(e){ if(e.key==='Escape'){ e.stopPropagation(); dongGhiChuPopup(); } }
+function moGhiChuPopup(tieuDe,noiDung){
+  dongGhiChuPopup();
+  const o=document.createElement('div'); o.id='ghiChuPopup'; o.className='ghi-chu-popup'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Ghi chú đơn');
+  o.innerHTML='<div class="gcp-hop"><div class="gcp-dau"></div><div class="gcp-nd"></div><div class="gcp-chan"><button type="button" data-gcp-dong="1">Đóng</button></div></div>';
+  o.querySelector('.gcp-dau').textContent=tieuDe||'Ghi chú đơn';
+  o.querySelector('.gcp-nd').textContent=noiDung;   // textContent: ghi chú không bao giờ chạy như HTML
+  o.addEventListener('click',e=>{ if(e.target===o||e.target.closest('[data-gcp-dong]')) dongGhiChuPopup(); });
+  document.body.appendChild(o); document.addEventListener('keydown',gcpPhim,true);
+  gcpTruoc=document.activeElement; o.querySelector('button').focus();
+}
+function ghiChuTuThe(nt){
+  const the=nt.closest('.employee-order-card'); if(!nt||!the) return;
+  const tieuDe=(the.querySelector('.employee-order-title')?.textContent||'').trim();
+  const nd=(nt.textContent||'').trim(); if(!nd) return;
+  danhDauGhiChuDaXem(the.dataset.orderId,nd);
+  document.querySelectorAll(`.employee-order-card[data-order-id="${CSS.escape(the.dataset.orderId||'')}"] .employee-order-note.chua-xem`).forEach(e=>e.classList.remove('chua-xem'));
+  moGhiChuPopup(tieuDe,nd);
+}
+document.getElementById('employeeOrderList')?.addEventListener('click',e=>{ const nt=e.target.closest('.employee-order-note'); if(nt) ghiChuTuThe(nt); });
+document.getElementById('employeeOrderList')?.addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' ') return; const nt=e.target.closest('.employee-order-note'); if(nt){ e.preventDefault(); ghiChuTuThe(nt); } });
 function giuODangGo(){
   const a=document.activeElement;
   if(!a||a.tagName!=='INPUT') return null;

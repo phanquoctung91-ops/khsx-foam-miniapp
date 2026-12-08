@@ -85,7 +85,7 @@ const DU = (o = {}) => Object.assign({ thang: '2026-12-01', dang_ky: true, gio_m
   assert.ok(html.includes('id="ddTcBar"'));
   assert.match(ham('taiDiemDanh'), /veDiemDanh\(\); ddTcTai\(\);/);
   assert.match(ham('ghiTangCa'), /ddTcTai\(\)[\s\S]*ddTcCanhBao\(d\)[\s\S]*⚠/);
-  assert.match(html, /const APP_VERSION = 291;/);
+  assert.ok(Number(/const APP_VERSION = (\d+);/.exec(html)[1]) >= 291, 'phiên bản từ v291 trở lên');
   console.log('PASS nối dây: khung hiển thị, tải cùng điểm danh, cảnh báo ngay khi tick tăng ca làm vượt');
   console.log('OK check-tang-ca-dang-ky');
 })().catch(e => { console.error(e); process.exit(1); });
