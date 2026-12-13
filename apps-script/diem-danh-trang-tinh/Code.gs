@@ -9,8 +9,8 @@
  * Hỗ trợ: giờ của buổi đi hỗ trợ tính cho NƠI NHẬN (ho_tro_*_den); chưa chọn nơi thì chưa tính cho tổ nào (dòng "Hỗ trợ chưa chọn nơi"). Nơi ngoài Sheet này vào dòng "Hỗ trợ ra ngoài".
  * Tab Chấm công: mỗi người HAI dòng liền nhau. Dòng trên = điểm danh (X, S, C, HT, off...). Dòng dưới (chữ nhỏ, nền xám) = số giờ tăng ca của đúng ngày đó.
  */
-var SB_URL = 'https://tydevlvcyvqwghinboif.supabase.co';
-var SB_KEY = 'sb_publishable_Vy74jABl_0L-VGIKWAP1zw_YN1OZ4C2'; // khóa công khai của mini-app (không phải bí mật)
+var SB_URL = 'https://iiffcnxptvtkrzckbwek.supabase.co';
+var SB_KEY = 'sb_publishable_ntsTdGPfoRX0TJ-K2fqMSg_8buMl9R4'; // khóa công khai của mini-app (không phải bí mật)
 var TZ = 'Asia/Ho_Chi_Minh';
 var GIO_SANG = 4.25, GIO_CHIEU = 3.75;
 var DS_MUT = ['Tổ dán 1', 'Tổ dán 2', 'Tổ dán 3', 'Tổ dán 4', 'Tổ dán 5', 'Tổ may (Mút)', 'Tổ đóng gói', 'Kho', 'Quản lý'];   // dải của bảng tổng hợp Mút
