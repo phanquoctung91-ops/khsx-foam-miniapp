@@ -1684,6 +1684,25 @@ body.mobile-view .nkx-tim{width:100%;}
 <div id="localPreviewBanner" style="display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9998;background:#731736;color:#fff;border:2px solid #fff;border-radius:999px;box-shadow:0 5px 18px rgba(0,0,0,.24);padding:9px 16px;font-size:12px;font-weight:700;text-align:center;white-space:nowrap;max-width:calc(100vw - 28px);overflow:hidden;text-overflow:ellipsis;">
   BẢN XEM THỬ LOCAL — không ghi dữ liệu thật, không xuất báo cáo
 </div>
+<div id="hoTroOverlay" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(40,25,32,.72);align-items:center;justify-content:center;padding:20px;">
+  <div style="width:100%;max-width:340px;background:var(--surface,#fff);border-radius:16px;padding:20px 18px;box-shadow:0 12px 34px rgba(0,0,0,.35);">
+    <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Hôm nay anh/chị làm tổ nào?</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;">Chọn một lần mỗi sáng. Muốn đổi giữa ngày: bấm “Đổi tổ hôm nay”. Công điểm danh tính cho tổ đã chọn.</div>
+    <div style="display:grid;gap:8px;">
+      <button id="hoTroDanBtn" type="button" style="padding:12px;font-size:14px;font-weight:700;">Tổ dán</button>
+      <div id="hoTroDanTo" style="display:none;gap:6px;flex-wrap:wrap;">
+        <button type="button" data-ho-tro-to="Tổ 1" style="flex:1 1 28%;padding:10px;">Tổ dán 1</button>
+        <button type="button" data-ho-tro-to="Tổ 2" style="flex:1 1 28%;padding:10px;">Tổ dán 2</button>
+        <button type="button" data-ho-tro-to="Tổ 3" style="flex:1 1 28%;padding:10px;">Tổ dán 3</button>
+        <button type="button" data-ho-tro-to="Tổ 4" style="flex:1 1 28%;padding:10px;">Tổ dán 4</button>
+        <button type="button" data-ho-tro-to="Tổ 5" style="flex:1 1 28%;padding:10px;">Tổ dán 5</button>
+      </div>
+      <button type="button" data-ho-tro-to="Tổ may" style="padding:12px;font-size:14px;font-weight:700;">Tổ may</button>
+      <button type="button" data-ho-tro-to="Tổ đóng gói" style="padding:12px;font-size:14px;font-weight:700;">Tổ đóng gói</button>
+    </div>
+    <div id="hoTroLoi" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;"></div>
+  </div>
+</div>
 <div id="loginOverlay" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#f4f0f1,#ece7e9);display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="width:100%;max-width:360px;">
   <div style="text-align:center;margin-bottom:18px;">
@@ -1895,7 +1914,7 @@ body.mobile-view .nkx-tim{width:100%;}
   <div id="userBar" style="display:none;text-align:right;">
     <div class="page-title">Kế hoạch sản xuất - Nệm Foam</div>
     <div><strong id="userBarName"></strong></div>
-    <div id="userBarRole"></div>
+    <div id="userBarRole"></div><button id="hoTroDoiTo" type="button" style="display:none;margin-top:4px;padding:3px 10px;font-size:11.5px;" title="Chọn lại tổ làm việc hôm nay">🔁 Đổi tổ hôm nay</button>
     <div class="management-tools" id="managementTools">
       <button id="themeBtn" type="button" title="Chuyển nền tối" aria-label="Chuyển nền tối" aria-pressed="false"></button>
       <button id="managementToolsBtn" type="button" aria-expanded="false">⚙️ Công cụ</button>
@@ -2610,7 +2629,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=296"></script>
+<script src="raw-data.js?v=297"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4724,7 +4743,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 296;
+const APP_VERSION = 297;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -5331,7 +5350,9 @@ function applyRoleUI(){
     bar.style.display = 'block';
     document.getElementById('userBarName').textContent = currentUser.name;
     const nhanVai = ROLE_LABELS[currentUser.role] || currentUser.role;
-    document.getElementById('userBarRole').textContent = toMinh ? `${nhanVai} · ${toMinh}` : nhanVai;
+    document.getElementById('userBarRole').textContent = currentUser.hoTro ? `${nhanVai} · Hỗ trợ${toMinh&&toMinh!=='Hỗ trợ'?' → '+telegramUnitLabel(toMinh):''}` : (toMinh ? `${nhanVai} · ${toMinh}` : nhanVai);
+    const nutDoiTo=document.getElementById('hoTroDoiTo'); if(nutDoiTo) nutDoiTo.style.display=currentUser.hoTro?'inline-block':'none';
+    ganSuKienHopHoTro();
   }else{
     bar.style.display = 'none';
   }
@@ -5395,6 +5416,48 @@ function forceLogout(msg){
 // Supabase không dùng mã Apps Script nên phiên đang mở phải tự kiểm tra hồ sơ
 // active. Mỗi 24 giây kiểm tra một lần, đủ để thu hồi quyền trên thiết bị khác
 // được áp dụng trong vòng 30 giây mà không đẩy người dùng ra khi chỉ mất mạng.
+
+// ============ Tổ Hỗ trợ: mỗi ngày tự chọn tổ làm việc (anh Tùng chốt 19/12/2026) ============
+// Người gắn "Hỗ trợ" chọn Tổ dán 1–5 / Tổ may / Tổ đóng gói ngay lần đăng nhập đầu tiên trong ngày (0h giờ VN reset).
+// Máy chủ lưu lựa chọn theo ngày và quyết định quyền nhập + công điểm danh; ở đây chỉ hiện hộp chọn và đổi đơn vị.
+async function dongBoToHoTro(){
+  if(!currentUser?.hoTro || !supabaseDb) return false;
+  try{
+    const {data,error}=await supabaseDb.rpc('khsx_ho_tro_hom_nay_v1');
+    if(error){ console.warn('Không đọc được tổ Hỗ trợ hôm nay',error); return false; }
+    const chon=supabaseUnitToUi(data);
+    currentUser.unit=chon||'Hỗ trợ';
+    return !chon;   // true = chưa chọn hôm nay, phải hiện hộp chọn
+  }catch(e){ console.warn('Không đọc được tổ Hỗ trợ hôm nay',e); return false; }
+}
+function hienHopChonToHoTro(){
+  const hop=document.getElementById('hoTroOverlay');
+  if(hop) hop.style.display='flex';
+}
+async function chonToHoTro(toUi){
+  const loi=document.getElementById('hoTroLoi');
+  const unitDb=uiUnitToSupabase(toUi);
+  if(!unitDb || !supabaseDb) return;
+  document.querySelectorAll('#hoTroOverlay button').forEach(b=>b.disabled=true);
+  if(loi) loi.style.display='none';
+  const {error}=await supabaseDb.rpc('khsx_ho_tro_chon_to_v1',{p_to:unitDb});
+  if(error){
+    document.querySelectorAll('#hoTroOverlay button').forEach(b=>b.disabled=false);
+    if(loi){ loi.textContent='Không lưu được tổ ('+(error.message||'lỗi mạng')+'). Thử lại.'; loi.style.display='block'; }
+    return;
+  }
+  location.reload();   // quyền nhập, người hoàn thành, màn hình công đoạn đổi theo tổ mới: tải lại cho sạch
+}
+function ganSuKienHopHoTro(){
+  const dan=document.getElementById('hoTroDanBtn'), hop=document.getElementById('hoTroDanTo');
+  if(dan && !dan.dataset.da){ dan.dataset.da='1'; dan.addEventListener('click',()=>{ if(hop) hop.style.display=hop.style.display==='flex'?'none':'flex'; }); }
+  document.querySelectorAll('#hoTroOverlay [data-ho-tro-to]').forEach(b=>{
+    if(b.dataset.da) return; b.dataset.da='1';
+    b.addEventListener('click',()=>chonToHoTro(b.dataset.hoTroTo));
+  });
+  const doi=document.getElementById('hoTroDoiTo');
+  if(doi && !doi.dataset.da){ doi.dataset.da='1'; doi.addEventListener('click',hienHopChonToHoTro); }
+}
 let supabaseSessionCheckInFlight = false;
 async function revalidateSupabaseSession(){
   if(!SUPABASE_VARIANT || !supabaseDb || !currentUser?.auth_user_id || supabaseSessionCheckInFlight) return true;
@@ -5411,9 +5474,14 @@ async function revalidateSupabaseSession(){
       forceLogout('Tài khoản đã bị thu hồi quyền. Màn hình sẽ khóa và yêu cầu đăng nhập lại.');
       return false;
     }
+    const toTruoc=currentUser.unit;
     currentUser={...currentUser,name:data.display_name||currentUser.name,role:data.role,
-      unit:supabaseUnitToUi(data.unit_name),worker_id:data.worker_id||null,auth_user_id:session.user.id};
+      unit:data.unit_name==='Ho tro'?(toTruoc||'Hỗ trợ'):supabaseUnitToUi(data.unit_name),worker_id:data.worker_id||null,auth_user_id:session.user.id,
+      hoTro:data.unit_name==='Ho tro'};   // Hỗ trợ: giữ tổ đang dùng nếu đọc lại lỗi mạng, tránh tải lại liên tục
+    const canChonToHoTro=await dongBoToHoTro();
+    if(currentUser.hoTro && toTruoc && toTruoc!==currentUser.unit && !canChonToHoTro){ location.reload(); return true; }
     applyRoleUI();
+    if(canChonToHoTro) hienHopChonToHoTro();
     if(!document.hidden) taiViecNen();   // lượt đầu có hỏng (mạng, phiên chưa xong) thì lượt kiểm tra phiên sau tự đọc lại việc
     return true;
   }finally{ supabaseSessionCheckInFlight = false; }
@@ -5521,11 +5589,11 @@ function getSupabaseDeviceId(){
 }
 
 function supabaseUnitToUi(v){
-  const map={'To 1':'Tổ 1','To 2':'Tổ 2','To 3':'Tổ 3','To 4':'Tổ 4','To 5':'Tổ 5','To may':'Tổ may','To dong goi':'Tổ đóng gói'};
+  const map={'To 1':'Tổ 1','To 2':'Tổ 2','To 3':'Tổ 3','To 4':'Tổ 4','To 5':'Tổ 5','To may':'Tổ may','To dong goi':'Tổ đóng gói','Ho tro':'Hỗ trợ'};
   return map[v] || null;
 }
 function uiUnitToSupabase(v){
-  const map={'Tổ 1':'To 1','Tổ 2':'To 2','Tổ 3':'To 3','Tổ 4':'To 4','Tổ 5':'To 5','Tổ may':'To may','Tổ May':'To may','Tổ đóng gói':'To dong goi','Tổ Đóng gói':'To dong goi'};
+  const map={'Tổ 1':'To 1','Tổ 2':'To 2','Tổ 3':'To 3','Tổ 4':'To 4','Tổ 5':'To 5','Tổ may':'To may','Tổ May':'To may','Tổ đóng gói':'To dong goi','Tổ Đóng gói':'To dong goi','Hỗ trợ':'Ho tro'};
   return map[v] || null;
 }
 function isoToDMY(v){
@@ -5569,7 +5637,7 @@ async function loginWithTelegram(){
   const tgId=TELEGRAM_WEBAPP.initDataUnsafe&&TELEGRAM_WEBAPP.initDataUnsafe.user?TELEGRAM_WEBAPP.initDataUnsafe.user.id:'';
   return {code:`tg:${tgId}`,name:data.profile.display_name,role:data.profile.role,
     unit:supabaseUnitToUi(data.profile.unit_name),worker_id:data.profile.worker_id||null,
-    auth_user_id:set.data?.user?.id||null};
+    hoTro:data.profile.unit_name==='Ho tro',auth_user_id:set.data?.user?.id||null};
 }
 async function registerTelegramId(){
   const btn=document.getElementById('telegramRegisterBtn');
@@ -5623,12 +5691,14 @@ async function enterWithTelegram(){
   try{
     const telegramUser=await loginWithTelegram();
     currentUser=telegramUser;
+    const canChonToHoTro=await dongBoToHoTro();
     saveLoginSession(telegramUser);
     try{localStorage.removeItem('khsx_manual_logout');}catch(e){}
     const overlay=document.getElementById('loginOverlay');
     if(overlay) overlay.style.display='none';
     if(err) err.style.display='none';
     applyRoleUI();
+    if(canChonToHoTro) hienHopChonToHoTro();
     await loadMyPermissions();
     if(await loadSupabaseOperationalData()){
       supabasePrimaryActive=true;
@@ -5666,9 +5736,11 @@ async function restoreSupabaseSession(){
   if(error || !data || !data.active) return false;
   const oldCode=currentUser&&currentUser.code?currentUser.code:'';
   currentUser={code:oldCode,name:data.display_name,role:data.role,unit:supabaseUnitToUi(data.unit_name),
-    worker_id:data.worker_id||null,auth_user_id:session.user.id};
+    worker_id:data.worker_id||null,auth_user_id:session.user.id,hoTro:data.unit_name==='Ho tro'};
+  const canChonToHoTro=await dongBoToHoTro();
   const ov=document.getElementById('loginOverlay'); if(ov) ov.style.display='none';
   applyRoleUI();
+  if(canChonToHoTro) hienHopChonToHoTro();
   await loadMyPermissions();
   return true;
 }
@@ -11232,7 +11304,7 @@ function renderSupabaseTelegramAdmin(){
   if(!requests.length){ box.innerHTML='<div style="font-size:11.5px;color:var(--text2);">Không có yêu cầu Telegram đang chờ duyệt.</div>'; return; }
   const roleValues=canManage() ? ['quan_ly','quan_ly_2','nhan_vien'] : ['nhan_vien'];
   const roleOptions='<option value="">Chọn vai...</option>'+roleValues.map(role=>`<option value="${role}">${ROLE_LABELS[role]}</option>`).join('');
-  const unitValues=[...TEAM_OPTIONS,'Tổ may','Tổ đóng gói'];
+  const unitValues=[...TEAM_OPTIONS,'Tổ may','Tổ đóng gói','Hỗ trợ'];
   const unitOptions='<option value="">Chọn tổ/công đoạn...</option>'+unitValues.map(t=>`<option value="${t}">${telegramUnitLabel(t)}</option>`).join('');
   const roleNote=canManage()?'Quản lý được duyệt mọi vai. Quản lý 2 chỉ được duyệt Nhân viên mới.':'Quản lý 2 chỉ được duyệt Nhân viên mới; sau khi duyệt không sửa hoặc thu hồi.';
   box.innerHTML=`<div style="font-size:11.5px;font-weight:700;color:#781f3d;margin-bottom:3px;">Telegram ID → nhập tên → chọn vai → chọn tổ/công đoạn → Duyệt</div><div style="font-size:11px;color:var(--text2);margin-bottom:7px;">${roleNote}</div><div class="table-scroll" style="max-height:260px;"><table><thead><tr><th>Telegram ID</th><th>Tên hiển thị</th><th>Vai</th><th>Tổ/công đoạn</th><th></th></tr></thead><tbody>${requests.map(r=>{
@@ -11360,7 +11432,7 @@ function renderStaffUsersList(){
     const unitSelect=(profile,telegramId)=>{
       const current=supabaseUnitToUi(profile.unit_name)||'';
       return `<select class="telegram-account-unit" data-telegram-id="${thoatHtml(telegramId)}" ${profile.role==='nhan_vien'?'':'disabled'} style="min-width:135px;padding:6px 8px;">
-        <option value="">Không gắn</option>${[...TEAM_OPTIONS,'Tổ may','Tổ đóng gói'].map(unit=>`<option value="${unit}" ${current===unit?'selected':''}>${telegramUnitLabel(unit)}</option>`).join('')}</select>`;
+        <option value="">Không gắn</option>${[...TEAM_OPTIONS,'Tổ may','Tổ đóng gói','Hỗ trợ'].map(unit=>`<option value="${unit}" ${current===unit?'selected':''}>${telegramUnitLabel(unit)}</option>`).join('')}</select>`;
     };
     const accountRows=(items,isRevoked)=>items.length?items.map(profile=>{
       const telegramId=String(profile.telegram_user_id);

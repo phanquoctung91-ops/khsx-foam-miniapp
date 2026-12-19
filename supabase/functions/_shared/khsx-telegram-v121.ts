@@ -41,6 +41,7 @@ export const APPROVAL_UNITS = new Set([
   "To 5",
   "To may",
   "To dong goi",
+  "Ho tro",
 ]);
 
 const encoder = new TextEncoder();
@@ -194,6 +195,7 @@ export function normalizeUnit(value: unknown) {
     "Tổ 5": "To 5",
     "Tổ may": "To may",
     "Tổ đóng gói": "To dong goi",
+    "Hỗ trợ": "Ho tro",
   };
   return aliases[unit] ?? unit;
 }
