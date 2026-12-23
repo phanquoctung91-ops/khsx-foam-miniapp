@@ -2629,7 +2629,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=297"></script>
+<script src="raw-data.js?v=298"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4743,7 +4743,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 297;
+const APP_VERSION = 298;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -14463,6 +14463,13 @@ function startGuestDashboardPolling(){
 function nenChuyenSangLinkKhach(coPhien){
   return !coPhien && !PUBLIC_VIEW_MODE && !LOCAL_PREVIEW_MODE && !(TELEGRAM_WEBAPP && TELEGRAM_WEBAPP.initData);
 }
+// Đổi dòng "đang tải bản mới..." sau lượt tải đầu, không để treo mãi.
+function baoTaiXongBanMoi(ok){
+  const el=document.getElementById('autoPlanStatus');
+  if(!el || !el.textContent.includes('đang tải bản mới')) return;
+  el.textContent=ok?`Đã cập nhật lúc ${new Date().toLocaleTimeString('vi-VN')}`:'Chưa tải được bản mới — đang hiện bản lưu cũ.';
+  el.style.color=ok?'var(--text2)':'var(--warning)';
+}
 async function bootstrap(){
   // Chờ dọn xong cache trình duyệt/PWA rồi mới dựng dữ liệu. Nếu không, lối tắt
   // điện thoại có thể tiếp tục lấy HTML và dữ liệu của bản cũ trong cùng lượt mở.
@@ -14554,7 +14561,7 @@ async function bootstrap(){
       currentUser=VIEWER_USER;
       document.getElementById('loginOverlay').style.display='none';
       applyRoleUI();
-      await refreshGuestDashboard();
+      baoTaiXongBanMoi(await refreshGuestDashboard());
       startGuestDashboardPolling();
       return;
     }
@@ -14583,8 +14590,10 @@ async function bootstrap(){
       renderAutoPlanDaySelect(); renderAutoPlan(); renderProgress(); syncOrdersToMonthlyData();
       renderMonthly(); if(document.getElementById('capacityFromDate').value) renderCapacityStats();
       saveLocalCache(); startPolling();
+      baoTaiXongBanMoi(true);
       return;
     }
+    baoTaiXongBanMoi(false);
     document.getElementById('loginOverlay').style.display='flex';
     return;
   }
