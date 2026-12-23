@@ -2629,7 +2629,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=298"></script>
+<script src="raw-data.js?v=299"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4743,7 +4743,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 298;
+const APP_VERSION = 299;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -12667,6 +12667,17 @@ function khongDungPhoi(tenDong){
   return DONG_KHONG_DUNG_PHOI.some(k => t.indexOf(k) !== -1);
 }
 
+// Hybrid 2.0 (HYBN15/HYBN20) ghép nhiều lớp: đặt mút ép TS theo BOM ERP, không theo công thức trừ 2.5.
+// Lớp 5cm (0,5 tấm) đúng bề rộng nệm; lớp 3cm/8cm (1 tấm) rộng tối thiểu 1m6.
+function lopMutHybn(ma, ngang){
+  const m = String(ma || '').trim().toUpperCase().match(/^HYBN(15|20)(?!\d)/);
+  if(!m) return null;
+  const duoi = String(ma).match(/-(2020|2022)\b/);
+  const rong = duoi ? (duoi[1] === '2022' ? 220 : 200) : rongChuanHoa(parseFloat(ngang));
+  if(isNaN(rong)) return null;
+  return [{ngang:rong, phoi:5, he:0.5}, {ngang:Math.max(rong,160), phoi:m[1]==='15'?3:8, he:1}];
+}
+
 function tinhDonDatPhoi(tuNgay, denNgay){
   const soSanh = d => d.split('/').reverse().join('');
   const a = soSanh(tuNgay), b = soSanh(denNgay);
@@ -12703,6 +12714,15 @@ function tinhDonDatPhoi(tuNgay, denNgay){
     ngang = parseFloat(ngang);
     day = parseFloat(day);
 
+    const lop = lopMutHybn(o.ma, ngang);
+    if(lop){
+      lop.forEach(l=>{
+        const ten = `${l.ngang}-${l.phoi}`;
+        if(!hang[ten]) hang[ten] = {ten, ngang:l.ngang, phoi:l.phoi, theoNgay:{}, tong:0};
+        hang[ten].theoNgay[o.date] = (hang[ten].theoNgay[o.date] || 0) + sl * l.he;
+      });
+      return;
+    }
     if(khongDungPhoi(o.dong)){
       const k = `${String(o.dong).toUpperCase()} — dòng không dùng phôi`;
       boQua[k] = (boQua[k] || 0) + sl;
@@ -12732,7 +12752,10 @@ function tinhDonDatPhoi(tuNgay, denNgay){
     const ten = `${ngang}-${phoi}`;
     if(!hang[ten]) hang[ten] = {ten, ngang, phoi, theoNgay:{}, tong:0};
     hang[ten].theoNgay[o.date] = (hang[ten].theoNgay[o.date] || 0) + sl;
-    hang[ten].tong += sl;
+  });
+  // Nửa tấm thì đặt tròn lên theo từng ngày.
+  Object.values(hang).forEach(r=>{
+    r.tong = Object.keys(r.theoNgay).reduce((t,d)=> t + (r.theoNgay[d] = Math.ceil(r.theoNgay[d])), 0);
   });
 
   // Gom theo loại phôi trước (7.5 -> 12.5 -> 17.5), trong mỗi nhóm chiều rộng tăng dần
