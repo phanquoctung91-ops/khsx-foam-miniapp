@@ -1,0 +1,69 @@
+// Đọc KHSX tổ Foam từ Lab trên ERP: CHỈ lệnh sản xuất đã Xác nhận (anh chốt 28/12/2026). Chỉ đọc, không ghi ERP.
+// Secret: ERP_AUTH = "token <api_key>:<api_secret>" của tài khoản ERP chỉ đọc.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { adminClient, cors, json, originAllowed, publicClient, runtimeReady } from "../_shared/khsx-telegram-v121.ts";
+
+const ERP = "https://platform.nguoithuanviet.com/api/method/lab_minh_kha.api.";
+
+async function erp(method: string, params: Record<string, string> = {}) {
+  const res = await fetch(`${ERP}${method}?${new URLSearchParams(params)}`, {
+    headers: { Authorization: Deno.env.get("ERP_AUTH") ?? "", Accept: "application/json" },
+    signal: AbortSignal.timeout(45000),
+  });
+  if (!res.ok) throw new Error(`${method} HTTP ${res.status}`);
+  return (await res.json()).message;
+}
+
+// Cùng luật với khsx_reconcile_sheet_plan: Quản lý, hoặc Quản lý 2 được cấp khsx_sync_source.
+async function allowed(authorization: string) {
+  const user = (await publicClient(authorization).auth.getUser(authorization.slice(7))).data.user;
+  if (!user) return false;
+  const admin = adminClient();
+  const p = (await admin.from("khsx_profiles").select("role,active").eq("user_id", user.id).maybeSingle()).data;
+  if (!p?.active) return false;
+  if (p.role === "quan_ly") return true;
+  if (p.role !== "quan_ly_2") return false;
+  const q = await admin.from("khsx_account_permissions").select("permission_key")
+    .eq("user_id", user.id).eq("permission_key", "khsx_sync_source");
+  return !!q.data?.length;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req, true) });
+  if (req.method !== "POST") return json(req, { error: "METHOD_NOT_ALLOWED" }, 405, true);
+  if (!originAllowed(req)) return json(req, { error: "ORIGIN_NOT_ALLOWED" }, 403, true);
+  if (!runtimeReady() || !Deno.env.get("ERP_AUTH")) return json(req, { error: "SERVER_NOT_CONFIGURED" }, 503, true);
+  const authorization = req.headers.get("authorization") ?? "";
+  if (!authorization.toLowerCase().startsWith("bearer ") || !await allowed(authorization)) {
+    return json(req, { error: "FORBIDDEN" }, 403, true);
+  }
+  try {
+    const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // giờ Việt Nam
+    const weeks = ((await erp("ds_ky")) as { name: string; den_ngay: string }[]).filter((k) => k.den_ngay >= today);
+    const rows: Record<string, unknown>[] = [];
+    const draft: Record<string, number> = {}; // ngày -> số lệnh còn Nháp
+    for (const week of weeks) {
+      const plan = await erp("ke_hoach_xuong", { ky: week.name, to: "Foam" });
+      for (const day of plan.theo_ngay ?? []) {
+        if (day.ngay < today) continue;
+        const [y, m, d] = String(day.ngay).split("-");
+        for (const r of day.dong) {
+          rows.push({
+            date: `${d}/${m}/${y}`, ma: r.ma, dong: r.dong_ngan ?? "", ngang: String(r.ngang ?? ""),
+            dai: String(r.dai ?? ""), day: String(r.day ?? ""), so_luong: Number(r.so_luong) || 0,
+            ghi_chu: String(r.ghi_chu ?? ""),
+          });
+        }
+      }
+      for (const [key, v] of Object.entries((plan.lenh_dem ?? {}) as Record<string, { nhap: number }>)) {
+        const [ngay] = key.split("|");
+        const [y, m, d] = ngay.split("-");
+        if (ngay >= today && v.nhap) draft[`${d}/${m}/${y}`] = v.nhap;
+      }
+    }
+    return json(req, { ok: true, rows, draft }, 200, true);
+  } catch (error) {
+    console.error("ERP_PLAN_FAILED", String(error));
+    return json(req, { error: "ERP_READ_FAILED" }, 502, true);
+  }
+});

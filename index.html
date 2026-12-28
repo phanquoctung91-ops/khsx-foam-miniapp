@@ -2015,6 +2015,7 @@ body.mobile-view .nkx-tim{width:100%;}
       <input type="file" id="offlinePlanFile" accept=".xlsx,.xls,.csv" style="display:none;">
       <button id="importOfflinePlanBtn" class="primary-btn">📂 Nạp file KHSX</button>
       <button id="layKhsxSheetBtn" class="primary-btn" type="button">📥 Lấy KHSX từ Sheet</button>
+      <button id="layKhsxErpBtn" class="primary-btn" type="button">📥 Lấy KHSX từ ERP</button>
       <button id="nutDonCanKiemTra" class="primary-btn only-manager" type="button" style="display:none;background:var(--warning-l);color:var(--warning);border:1px solid var(--warning);">⚠ Đơn cần kiểm tra</button>
       <button id="addManualOrderBtn" class="primary-btn only-manager" style="background:var(--accent);">+ Thêm đơn phát sinh</button>
       <button id="xoaCaNgayBtn" class="primary-btn" type="button" style="display:none;background:var(--danger);">🗑 Xóa đơn chưa làm của ngày</button>
@@ -2629,7 +2630,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=299"></script>
+<script src="raw-data.js?v=300"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4743,7 +4744,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 299;
+const APP_VERSION = 300;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -5284,7 +5285,7 @@ const PERM_TAB_RULES={
   settings:['settings_backup_download','settings_backup_restore','settings_import_khsx_file','settings_edit_targets'],
 };
 // Dot 4.3: nut (khong phai tab) cung an/hien theo permission_key, cung co che.
-const PERM_BUTTON_RULES={ phoiBtn:['phoi_board_use'], aoBtn:['ao_board_use'], nutBangDatNv:['phoi_board_use','ao_board_use'], phoiBtnNv:['phoi_board_use'], aoBtnNv:['ao_board_use'], bulkCompleteBtn:['progress_bulk_complete'], customerViewLinkBtn:['settings_guest_link'], lockPlanBtn:['khsx_lock_plan','khsx_unlock_plan'], importOfflinePlanBtn:['khsx_sync_source','settings_import_khsx_file'], layKhsxSheetBtn:['khsx_sync_source'] };
+const PERM_BUTTON_RULES={ phoiBtn:['phoi_board_use'], aoBtn:['ao_board_use'], nutBangDatNv:['phoi_board_use','ao_board_use'], phoiBtnNv:['phoi_board_use'], aoBtnNv:['ao_board_use'], bulkCompleteBtn:['progress_bulk_complete'], customerViewLinkBtn:['settings_guest_link'], lockPlanBtn:['khsx_lock_plan','khsx_unlock_plan'], importOfflinePlanBtn:['khsx_sync_source','settings_import_khsx_file'], layKhsxSheetBtn:['khsx_sync_source'], layKhsxErpBtn:['khsx_sync_source'] };
 function applyPermissionTabGates(){
   let activeHidden=false;
   Object.entries(PERM_TAB_RULES).forEach(([tab,keys])=>{
@@ -11947,38 +11948,69 @@ function hienThanhCong(chu='Thành công',phu=''){
   document.body.appendChild(o);
   setTimeout(()=>o.remove(),1300);   // không chờ animationend vì tab ẩn thì hoạt ảnh không chạy
 }
-async function moLayKhsxSheet(){
+// Nguồn ERP (anh chốt 28/12/2026): chỉ lệnh đã Xác nhận, qua Edge Function khsx-erp-plan (key ERP nằm trên máy chủ).
+async function docKhsxErp(){
+  const {data:{session}}=await supabaseDb.auth.getSession();
+  if(!session) throw new Error('Chưa đăng nhập.');
+  const res=await fetchCoHan(`${SUPABASE_URL}/functions/v1/khsx-erp-plan`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLIC_KEY,'Authorization':`Bearer ${session.access_token}`},body:'{}'},120000);
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data?.ok) throw new Error(data?.error||`HTTP ${res.status}`);
+  return data;
+}
+const donTuNguonCuaNgay=ngay=>getOrders().filter(o=>o.date===ngay&&String(o.id).startsWith('r_')&&!o.is_manual&&!o.is_drop&&!o.is_warranty&&!o.is_ghost);
+// Lab không có khóa dòng ổn định: khớp theo ngày + mã + cỡ, trùng thì cộng số (Kha dặn 28/12).
+// Tổng bằng đơn đang có thì giữ nguyên đơn cũ (kể cả lô), để không mất tổ/số đã nhập.
+function ghepDongErp(rows){
+  const so=v=>Number(String(v??'').replace(',','.'))||0;
+  const khoa=r=>[r.date,String(r.ma||'').trim().toUpperCase(),so(r.ngang),so(r.dai),so(r.day)].join('|');
+  const gop=new Map();
+  rows.forEach(r=>{ const k=khoa(r), a=gop.get(k); if(a) a.so_luong+=Number(r.so_luong)||0; else gop.set(k,{...r,dong:chuanTenDong(r.dong),so_luong:Number(r.so_luong)||0}); });
+  const out=[];
+  gop.forEach((r,k)=>{
+    const cu=donTuNguonCuaNgay(r.date).filter(o=>khoa(o)===k);
+    if(cu.length&&cu.reduce((t,o)=>t+(Number(o.so_luong)||0),0)===r.so_luong) out.push(...cu);
+    else out.push(...applyLotSplitRule(assignStableIds([r])));
+  });
+  return out;
+}
+async function moLayKhsxSheet(nguon='Sheet'){
   if(!(canManage()||hasPermOrOwner('khsx_sync_source'))) return;   // Quản lý, hoặc Quản lý 2 được cấp quyền Đồng bộ kế hoạch từ nguồn (máy chủ kiểm lại)
   const hop=document.getElementById('sheetXemTruocModal'), than=document.getElementById('sheetXemTruocBody');
-  than.innerHTML='<div style="color:var(--text2);">Đang đọc Sheet...</div>'; hop.style.display='block';
-  let rows;
-  try{ rows=(await readSheetPlanSource()).rows; }
-  catch(e){ than.innerHTML=`<div style="color:var(--danger);">Không đọc được Sheet: ${thoatHtml(e.message||String(e))}</div>`; return; }
+  document.getElementById('sheetXemTruocTitle').textContent=`Lấy KHSX từ ${nguon} — xem trước`;
+  than.innerHTML=`<div style="color:var(--text2);">Đang đọc ${nguon}...</div>`; hop.style.display='block';
+  let rows, nhap={};
+  try{
+    if(nguon==='ERP'){ const d=await docKhsxErp(); rows=ghepDongErp(d.rows); nhap=d.draft||{}; }
+    else rows=(await readSheetPlanSource()).rows;
+  }
+  catch(e){ than.innerHTML=`<div style="color:var(--danger);">Không đọc được ${nguon}: ${thoatHtml(e.message||String(e))}</div>`; return; }
   const tu=sheetDocTuNgay(), theoNgay={};
   sheetLocTuNgay(rows,tu).forEach(r=>{ (theoNgay[r.date]=theoNgay[r.date]||[]).push(r); });
   sheetXemTruoc={docLuc:Date.now(),theoNgay};
   const ngays=Object.keys(theoNgay).sort((a,b)=>khoaNgayDMY(a)-khoaNgayDMY(b));
-  if(!ngays.length){ than.innerHTML=`<div>Sheet chưa có dòng Foam nào từ hôm nay (${tu}).</div>`; return; }
+  if(!ngays.length){ than.innerHTML=`<div>${nguon} chưa có dòng Foam nào từ hôm nay (${tu}).</div>`; return; }
   const tomTat=ds=>ds.map(o=>`${thoatHtml(o.ma||o.dong||'')} ${thoatHtml(formatKichThuoc(o))} (${Number(o.so_luong)||0})`).join(', ');
   than.innerHTML=`<p style="margin:0 0 8px;font-size:12.5px;color:var(--text2);">Chỉ đọc từ hôm nay (${tu}); ngày đã qua coi như đã chốt, không đọc lại. Tick ngày nào thì ghi ngày đó, ngày không tick giữ nguyên.</p>`
     + ngays.map(ngay=>{
       const moi=theoNgay[ngay], idMoi=new Set(moi.map(r=>String(r.id)));
-      const cu=getOrders().filter(o=>o.date===ngay&&String(o.id).startsWith('r_')&&!o.is_manual&&!o.is_drop&&!o.is_warranty&&!o.is_ghost);
+      const cu=donTuNguonCuaNgay(ngay);
       const idCu=new Set(cu.map(o=>String(o.id)));
       const them=moi.filter(r=>!idCu.has(String(r.id))), bo=cu.filter(o=>!idMoi.has(String(o.id)));
       const boCoSo=bo.filter(coTienDoDon), boHuy=bo.filter(o=>!coTienDoDon(o));
       const khoa=isPlanLocked(ngay)||lockedProgressDates.includes(ngay), giong=!them.length&&!bo.length;
       return `<label style="display:block;border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:13px;">`
-        +`<input type="checkbox" data-sheet-ngay="${ngay}"${khoa||giong?' disabled':' checked'}> <b>${ngay}</b> — Sheet có ${moi.length} dòng`
+        +`<input type="checkbox" data-sheet-ngay="${ngay}"${khoa||giong?' disabled':nhap[ngay]?'':' checked'}> <b>${ngay}</b> — ${nguon} có ${moi.length} dòng`
+        +(nhap[ngay]?`<div style="margin-top:4px;color:var(--warning);">Còn ${nhap[ngay]} lệnh Nháp chưa Xác nhận, danh sách có thể thiếu (chưa tick sẵn)</div>`:'')
         +(khoa?' · <span style="color:var(--text2);">🔒 ngày đang chốt, không đổi</span>':giong?' · <span style="color:var(--success);">giống trên app, không có gì đổi</span>':'')
         +(them.length?`<div style="margin-top:4px;color:var(--success);">Thêm ${them.length} đơn: ${tomTat(them)}</div>`:'')
         +(boHuy.length?`<div style="margin-top:4px;color:var(--danger);">Bỏ ${boHuy.length} đơn chưa làm: ${tomTat(boHuy)}</div>`:'')
-        +(boCoSo.length?`<div style="margin-top:4px;color:var(--warning);">Sheet bỏ ${boCoSo.length} đơn đã có số — giữ lại, đưa vào "Đơn cần kiểm tra": ${tomTat(boCoSo)}</div>`:'')
+        +(boCoSo.length?`<div style="margin-top:4px;color:var(--warning);">${nguon} bỏ ${boCoSo.length} đơn đã có số — giữ lại, đưa vào "Đơn cần kiểm tra": ${tomTat(boCoSo)}</div>`:'')
         +`</label>`;
     }).join('')
     + `<div class="btn-row" style="margin-top:10px;align-items:center;flex-wrap:wrap;"><button type="button" id="sheetDongYBtn" class="primary-btn">Đồng ý, ghi các ngày đã tick</button><span id="sheetXemTruocStatus" class="save-status"></span></div>`;
 }
-document.getElementById('layKhsxSheetBtn')?.addEventListener('click',moLayKhsxSheet);
+document.getElementById('layKhsxSheetBtn')?.addEventListener('click',()=>moLayKhsxSheet());
+document.getElementById('layKhsxErpBtn')?.addEventListener('click',()=>moLayKhsxSheet('ERP'));
 document.getElementById('sheetXemTruocModal')?.addEventListener('click',async e=>{
   const hop=e.currentTarget;
   if(e.target===hop||e.target.id==='dongSheetXemTruocBtn'){ hop.style.display='none'; return; }
@@ -11987,7 +12019,7 @@ document.getElementById('sheetXemTruocModal')?.addEventListener('click',async e=
   const bao=(t,mau)=>{ st.textContent=t; st.style.color=mau; };
   const ngays=[...hop.querySelectorAll('[data-sheet-ngay]:checked')].map(x=>x.dataset.sheetNgay);
   if(!ngays.length) return bao('Chưa tick ngày nào.','var(--danger)');
-  if(Date.now()-sheetXemTruoc.docLuc>10*60*1000) return bao('Bảng xem trước đã quá 10 phút. Đóng lại rồi bấm "Lấy KHSX từ Sheet" để đọc mới.','var(--danger)');
+  if(Date.now()-sheetXemTruoc.docLuc>10*60*1000) return bao('Bảng xem trước đã quá 10 phút. Đóng lại rồi bấm nút Lấy KHSX để đọc mới.','var(--danger)');
   const rows=ngays.flatMap(n=>sheetXemTruoc.theoNgay[n]||[]);
   nut.disabled=true; bao('Đang ghi...','var(--text2)');
   const kq=await reconcileSourceRowsToSupabase(rows,{silent:false});

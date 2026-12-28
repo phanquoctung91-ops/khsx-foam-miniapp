@@ -1,0 +1,32 @@
+// Lấy KHSX từ ERP: cộng dòng trùng, giữ đơn cũ khi tổng không đổi (v300).
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');let browser,server;
+(async()=>{
+ server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!file.startsWith(root+path.sep))return res.end();try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'application/javascript; charset=utf-8');res.end(fs.readFileSync(file))}catch{res.statusCode=404;res.end()}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
+ browser=await chromium.launch({headless:true,executablePath:process.env.KHSX_BROWSER_PATH||require('node:path').join('C:','Program Files','Google','Chrome','Application','chrome.exe')});
+ const page=await browser.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());if(u.origin===base)return route.continue();
+   if(u.pathname.includes('xlsx'))return route.continue();
+   return route.fulfill({contentType:'application/json',body:'[]'});
+ });
+ await page.addInitScript(()=>{class Chart{constructor(el,c={}){this.data=c.data||{datasets:[]};this.options=c.options||{}}destroy(){}resize(){}update(){}}Chart.register=()=>{};window.Chart=Chart;});
+ await page.goto(base+'/index.html');
+ await page.waitForFunction(()=>window.__khsxBootstrapDone,{timeout:15000}).catch(()=>{});
+
+ const r=await page.evaluate(()=>{
+   const don=(id,ma,sl,date='29/12/2026')=>({id,date,ma,dong:'Sora',ngang:'160',dai:'200',day:'10',so_luong:sl,ghi_chu:'',nhom_don_hang:''});
+   sheetRows=[don('r_cu_1','SORA10-6',5),don('r_cu_2','SORA10-6',10),don('r_cu_3','SORA10-8',4)];
+   recomputeAllDayKeys();
+   const erp=(ma,sl)=>({date:'29/12/2026',ma,dong:'SORA',ngang:'160',dai:'200',day:'10',so_luong:sl,ghi_chu:''});
+   return ghepDongErp([erp('SORA10-6',9),erp('SORA10-6',6),erp('SORA10-8',3),erp('SORA10-8',2)]).map(o=>[String(o.id).replace(/29_12_2026/,'d'),o.ma,o.so_luong,o.dong]);
+ });
+ const assert=require('node:assert/strict');
+ // Tổng SORA10-6 bằng đơn cũ (5+10) -> giữ đơn cũ. SORA10-8 đổi 4 -> 5: cộng dòng trùng, id mới theo kiểu Sheet.
+ assert.deepEqual(r,[['r_cu_1','SORA10-6',5,'Sora'],['r_cu_2','SORA10-6',10,'Sora'],['r_d_SORA10_8_160_200_10_5_1','SORA10-8',5,'Sora']]);
+ assert.deepEqual(errors,[]);
+
+ console.log('PASS bảng đặt phôi tính mút ép HYBN');
+})().catch(e=>{console.error('FATAL',e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r))});

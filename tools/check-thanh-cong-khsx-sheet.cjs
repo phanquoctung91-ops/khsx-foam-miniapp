@@ -9,7 +9,7 @@ assert.ok(nhanh.includes("hop.style.display='none'")&&nhanh.includes('supabaseSt
 assert.match(html,/if\(!kq\.ok\) return bao\(`Chưa ghi được:/);   // lỗi: không đóng bảng
 console.log('PASS ghi thành công thì đóng bảng, chi tiết vẫn ghi ở dòng trạng thái; ghi lỗi thì bảng ở lại báo lỗi');
 // ô vuông: hiện đúng nội dung và tự gỡ sau ~1,3 giây, không chồng nhiều ô
-const x=html.indexOf('function hienThanhCong('), y=html.indexOf('async function moLayKhsxSheet(){');
+const x=html.indexOf('function hienThanhCong('), y=html.indexOf('async function moLayKhsxSheet(');
 assert.ok(x>0&&y>x);
 const dom=[]; let hen=null;
 const el=()=>({className:'',attrs:{},innerHTML:'',setAttribute(k,v){this.attrs[k]=v;},remove(){ const i=dom.indexOf(this); if(i>=0) dom.splice(i,1); }});

@@ -6,7 +6,7 @@ const mig=fs.readFileSync(path.resolve(__dirname,'..','supabase','migrations','2
 assert.match(html,/<button id="layKhsxSheetBtn" class="primary-btn" type="button">/);
 assert.ok(!/id="layKhsxSheetBtn"[^>]*only-manager/.test(html));
 assert.match(html,/layKhsxSheetBtn:\['khsx_sync_source'\]/);
-assert.match(html,/async function moLayKhsxSheet\(\)\{\n  if\(!\(canManage\(\)\|\|hasPermOrOwner\('khsx_sync_source'\)\)\) return;/);
+assert.match(html,/async function moLayKhsxSheet\(nguon='Sheet'\)\{\n  if\(!\(canManage\(\)\|\|hasPermOrOwner\('khsx_sync_source'\)\)\) return;/);
 console.log('PASS giao diện: nút Lấy KHSX từ Sheet hiện theo quyền khsx_sync_source, hàm mở bảng chấp nhận Quản lý hoặc người có quyền');
 assert.match(mig,/p\.role='quan_ly' or \(p\.role='quan_ly_2' and private\.khsx_has_permission\('khsx_sync_source', v_actor\)\)/);
 assert.ok(!/role='nhan_vien'|role='chi_xem'/.test(mig));
