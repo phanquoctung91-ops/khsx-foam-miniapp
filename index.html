@@ -2630,7 +2630,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=300"></script>
+<script src="raw-data.js?v=301"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4744,7 +4744,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 300;
+const APP_VERSION = 301;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -11960,7 +11960,8 @@ async function docKhsxErp(){
 const donTuNguonCuaNgay=ngay=>getOrders().filter(o=>o.date===ngay&&String(o.id).startsWith('r_')&&!o.is_manual&&!o.is_drop&&!o.is_warranty&&!o.is_ghost);
 // Lab không có khóa dòng ổn định: khớp theo ngày + mã + cỡ, trùng thì cộng số (Kha dặn 28/12).
 // Tổng bằng đơn đang có thì giữ nguyên đơn cũ (kể cả lô), để không mất tổ/số đã nhập.
-function ghepDongErp(rows){
+// Ngày còn lệnh Nháp (nhap[ngày]>0) danh sách ERP chưa đủ: chỉ được THÊM đơn, không bỏ đơn nào (anh chốt 28/12/2026).
+function ghepDongErp(rows,nhap={}){
   const so=v=>Number(String(v??'').replace(',','.'))||0;
   const khoa=r=>[r.date,String(r.ma||'').trim().toUpperCase(),so(r.ngang),so(r.dai),so(r.day)].join('|');
   const gop=new Map();
@@ -11968,9 +11969,18 @@ function ghepDongErp(rows){
   const out=[];
   gop.forEach((r,k)=>{
     const cu=donTuNguonCuaNgay(r.date).filter(o=>khoa(o)===k);
-    if(cu.length&&cu.reduce((t,o)=>t+(Number(o.so_luong)||0),0)===r.so_luong) out.push(...cu);
+    const co=cu.reduce((t,o)=>t+(Number(o.so_luong)||0),0);
+    if(nhap[r.date]){
+      if(r.so_luong<=co) return;
+      const idCu=new Set(cu.map(o=>String(o.id)));
+      let moi=applyLotSplitRule(assignStableIds([{...r,so_luong:r.so_luong-co}]));
+      for(let i=1;moi.some(x=>idCu.has(x.id));i++) moi=moi.map(x=>({...x,id:`${x.id}_them${i}`}));
+      out.push(...moi);
+    }
+    else if(cu.length&&co===r.so_luong) out.push(...cu);
     else out.push(...applyLotSplitRule(assignStableIds([r])));
   });
+  new Set(rows.map(r=>r.date).filter(d=>nhap[d])).forEach(d=>out.push(...donTuNguonCuaNgay(d)));
   return out;
 }
 async function moLayKhsxSheet(nguon='Sheet'){
@@ -11980,7 +11990,7 @@ async function moLayKhsxSheet(nguon='Sheet'){
   than.innerHTML=`<div style="color:var(--text2);">Đang đọc ${nguon}...</div>`; hop.style.display='block';
   let rows, nhap={};
   try{
-    if(nguon==='ERP'){ const d=await docKhsxErp(); rows=ghepDongErp(d.rows); nhap=d.draft||{}; }
+    if(nguon==='ERP'){ const d=await docKhsxErp(); nhap=d.draft||{}; rows=ghepDongErp(d.rows,nhap); }
     else rows=(await readSheetPlanSource()).rows;
   }
   catch(e){ than.innerHTML=`<div style="color:var(--danger);">Không đọc được ${nguon}: ${thoatHtml(e.message||String(e))}</div>`; return; }
@@ -11999,8 +12009,8 @@ async function moLayKhsxSheet(nguon='Sheet'){
       const boCoSo=bo.filter(coTienDoDon), boHuy=bo.filter(o=>!coTienDoDon(o));
       const khoa=isPlanLocked(ngay)||lockedProgressDates.includes(ngay), giong=!them.length&&!bo.length;
       return `<label style="display:block;border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:13px;">`
-        +`<input type="checkbox" data-sheet-ngay="${ngay}"${khoa||giong?' disabled':nhap[ngay]?'':' checked'}> <b>${ngay}</b> — ${nguon} có ${moi.length} dòng`
-        +(nhap[ngay]?`<div style="margin-top:4px;color:var(--warning);">Còn ${nhap[ngay]} lệnh Nháp chưa Xác nhận, danh sách có thể thiếu (chưa tick sẵn)</div>`:'')
+        +`<input type="checkbox" data-sheet-ngay="${ngay}"${khoa||giong?' disabled':' checked'}> <b>${ngay}</b> — ${nguon} có ${moi.length} dòng`
+        +(nhap[ngay]?`<div style="margin-top:4px;color:var(--warning);">Còn ${nhap[ngay]} lệnh Nháp chưa Xác nhận: ngày này chỉ thêm đơn, không bỏ đơn nào</div>`:'')
         +(khoa?' · <span style="color:var(--text2);">🔒 ngày đang chốt, không đổi</span>':giong?' · <span style="color:var(--success);">giống trên app, không có gì đổi</span>':'')
         +(them.length?`<div style="margin-top:4px;color:var(--success);">Thêm ${them.length} đơn: ${tomTat(them)}</div>`:'')
         +(boHuy.length?`<div style="margin-top:4px;color:var(--danger);">Bỏ ${boHuy.length} đơn chưa làm: ${tomTat(boHuy)}</div>`:'')

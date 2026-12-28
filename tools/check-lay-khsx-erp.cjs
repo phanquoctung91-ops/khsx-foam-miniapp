@@ -26,6 +26,14 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
  const assert=require('node:assert/strict');
  // Tổng SORA10-6 bằng đơn cũ (5+10) -> giữ đơn cũ. SORA10-8 đổi 4 -> 5: cộng dòng trùng, id mới theo kiểu Sheet.
  assert.deepEqual(r,[['r_cu_1','SORA10-6',5,'Sora'],['r_cu_2','SORA10-6',10,'Sora'],['r_d_SORA10_8_160_200_10_5_1','SORA10-8',5,'Sora']]);
+ // Ngày còn lệnh Nháp: giữ nguyên mọi đơn cũ (kể cả mã ERP chưa có), chỉ thêm phần dư, id không trùng.
+ const n=await page.evaluate(()=>{
+   const erp=(ma,sl)=>({date:'29/12/2026',ma,dong:'SORA',ngang:'160',dai:'200',day:'10',so_luong:sl,ghi_chu:''});
+   const out=ghepDongErp([erp('SORA10-6',20),erp('SORA10-8',1)],{'29/12/2026':18});
+   return {don:out.map(o=>[o.ma,o.so_luong]).sort(),trung:out.length-new Set(out.map(o=>o.id)).size};
+ });
+ assert.deepEqual(n.don,[['SORA10-6',10],['SORA10-6',5],['SORA10-6',5],['SORA10-8',4]]);
+ assert.equal(n.trung,0);
  assert.deepEqual(errors,[]);
 
  console.log('PASS bảng đặt phôi tính mút ép HYBN');
