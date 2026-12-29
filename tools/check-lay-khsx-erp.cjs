@@ -34,7 +34,17 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
  });
  assert.deepEqual(n.don,[['SORA10-6',10],['SORA10-6',5],['SORA10-6',5],['SORA10-8',4]]);
  assert.equal(n.trung,0);
+ // Ngày toàn lệnh Nháp vẫn hiện, không có ô tick.
+ const h=await page.evaluate(async()=>{
+   window.canManage=()=>true;
+   window.docKhsxErp=async()=>({rows:[],draft:{'30/12/2099':10}});
+   await moLayKhsxSheet('ERP');
+   const b=document.getElementById('sheetXemTruocBody');
+   return {chu:b.textContent,tick:b.querySelectorAll('[data-sheet-ngay]').length};
+ });
+ assert.match(h.chu,/30\/12\/2099Còn 10 lệnh Nháp, chưa có lệnh Xác nhận/);
+ assert.equal(h.tick,0);
  assert.deepEqual(errors,[]);
 
- console.log('PASS bảng đặt phôi tính mút ép HYBN');
+ console.log('PASS lấy KHSX từ ERP');
 })().catch(e=>{console.error('FATAL',e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r))});

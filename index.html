@@ -2630,7 +2630,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=302"></script>
+<script src="raw-data.js?v=303"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4751,7 +4751,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 302;
+const APP_VERSION = 303;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -12004,12 +12004,15 @@ async function moLayKhsxSheet(nguon='Sheet'){
   const tu=sheetDocTuNgay(), theoNgay={};
   sheetLocTuNgay(rows,tu).forEach(r=>{ (theoNgay[r.date]=theoNgay[r.date]||[]).push(r); });
   sheetXemTruoc={docLuc:Date.now(),theoNgay};
-  const ngays=Object.keys(theoNgay).sort((a,b)=>khoaNgayDMY(a)-khoaNgayDMY(b));
+  const ngays=[...new Set([...Object.keys(theoNgay),...Object.keys(nhap)])].sort((a,b)=>khoaNgayDMY(a)-khoaNgayDMY(b));   // gồm cả ngày toàn lệnh Nháp
   if(!ngays.length){ than.innerHTML=`<div>${nguon} chưa có dòng Foam nào từ hôm nay (${tu}).</div>`; return; }
   const tomTat=ds=>ds.map(o=>`${thoatHtml(o.ma||o.dong||'')} ${thoatHtml(formatKichThuoc(o))} (${Number(o.so_luong)||0})`).join(', ');
   than.innerHTML=`<p style="margin:0 0 8px;font-size:12.5px;color:var(--text2);">Chỉ đọc từ hôm nay (${tu}); ngày đã qua coi như đã chốt, không đọc lại. Tick ngày nào thì ghi ngày đó, ngày không tick giữ nguyên.</p>`
     + ngays.map(ngay=>{
-      const moi=theoNgay[ngay], idMoi=new Set(moi.map(r=>String(r.id)));
+      const moi=theoNgay[ngay];
+      // Ngày chưa có lệnh Xác nhận: chỉ báo, không có ô tick (tick vào sẽ bỏ hết đơn đang có).
+      if(!moi) return `<div style="border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:13px;"><b>${ngay}</b><div style="margin-top:4px;color:var(--warning);">Còn ${nhap[ngay]} lệnh Nháp, chưa có lệnh Xác nhận: chưa lấy được</div></div>`;
+      const idMoi=new Set(moi.map(r=>String(r.id)));
       const cu=donTuNguonCuaNgay(ngay);
       const idCu=new Set(cu.map(o=>String(o.id)));
       const them=moi.filter(r=>!idCu.has(String(r.id))), bo=cu.filter(o=>!idMoi.has(String(o.id)));
