@@ -1,4 +1,5 @@
-// Đọc KHSX tổ Foam từ Lab trên ERP: CHỈ lệnh sản xuất đã Xác nhận (anh chốt 28/12/2026). Chỉ đọc, không ghi ERP.
+// Đọc KHSX tổ Foam từ Lab trên ERP. Chỉ đọc, không ghi ERP.
+// Hôm nay (và đã qua): chỉ lệnh đã Xác nhận. Ngày tương lai còn lệnh Nháp: lấy cả bản soạn (anh chốt 29/12/2026).
 // Secret: ERP_AUTH = "token <api_key>:<api_secret>" của tài khoản ERP chỉ đọc.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { adminClient, cors, json, originAllowed, publicClient, runtimeReady } from "../_shared/khsx-telegram-v121.ts";
@@ -42,26 +43,35 @@ Deno.serve(async (req) => {
     const weeks = ((await erp("ds_ky")) as { name: string; den_ngay: string }[]).filter((k) => k.den_ngay >= today);
     const rows: Record<string, unknown>[] = [];
     const draft: Record<string, number> = {}; // ngày -> số lệnh còn Nháp
+    const tam = new Set<string>(); // ngày lấy theo bản soạn, còn có thể đổi
+    const dmy = (iso: string) => iso.split("-").reverse().join("/");
+    const push = (iso: string, r: Record<string, unknown>) => rows.push({
+      date: dmy(iso), ma: r.ma, dong: r.dong_ngan ?? "", ngang: String(r.ngang ?? ""),
+      dai: String(r.dai ?? ""), day: String(r.day ?? ""), so_luong: Number(r.so_luong) || 0,
+      ghi_chu: String(r.ghi_chu ?? ""),
+    });
     for (const week of weeks) {
       const plan = await erp("ke_hoach_xuong", { ky: week.name, to: "Foam" });
-      for (const day of plan.theo_ngay ?? []) {
-        if (day.ngay < today) continue;
-        const [y, m, d] = String(day.ngay).split("-");
-        for (const r of day.dong) {
-          rows.push({
-            date: `${d}/${m}/${y}`, ma: r.ma, dong: r.dong_ngan ?? "", ngang: String(r.ngang ?? ""),
-            dai: String(r.dai ?? ""), day: String(r.day ?? ""), so_luong: Number(r.so_luong) || 0,
-            ghi_chu: String(r.ghi_chu ?? ""),
-          });
-        }
-      }
+      const future = new Set<string>();
       for (const [key, v] of Object.entries((plan.lenh_dem ?? {}) as Record<string, { nhap: number }>)) {
         const [ngay] = key.split("|");
-        const [y, m, d] = ngay.split("-");
-        if (ngay >= today && v.nhap) draft[`${d}/${m}/${y}`] = v.nhap;
+        if (ngay < today || !v.nhap) continue;
+        draft[dmy(ngay)] = v.nhap;
+        if (ngay > today) future.add(ngay);
+      }
+      for (const day of plan.theo_ngay ?? []) {
+        if (day.ngay < today || future.has(day.ngay)) continue;
+        for (const r of day.dong) push(day.ngay, r);
+      }
+      if (!future.size) continue;
+      // Bản soạn là danh sách đủ (gồm cả dòng đã Xác nhận), đã đối chiếu khớp 28-29/12.
+      for (const r of (await erp("ds_ban_soan", { ky: week.name })).dong ?? []) {
+        if (r.to !== "Foam" || !future.has(r.ngay)) continue;
+        push(r.ngay, r);
+        tam.add(dmy(r.ngay));
       }
     }
-    return json(req, { ok: true, rows, draft }, 200, true);
+    return json(req, { ok: true, rows, draft, tam: [...tam] }, 200, true);
   } catch (error) {
     console.error("ERP_PLAN_FAILED", String(error));
     return json(req, { error: "ERP_READ_FAILED" }, 502, true);

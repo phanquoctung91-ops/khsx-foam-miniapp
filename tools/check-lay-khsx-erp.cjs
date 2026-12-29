@@ -44,6 +44,16 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
  });
  assert.match(h.chu,/30\/12\/2099Còn 10 lệnh Nháp, chưa có lệnh Xác nhận/);
  assert.equal(h.tick,0);
+ // Ngày tương lai theo bản Nháp: có ô tick nhưng không tick sẵn, được bỏ đơn thừa; ngày còn Nháp không nằm trong tam chỉ thêm.
+ const t=await page.evaluate(async()=>{
+   const don=(id,date)=>({id,date,ma:'SORA10-6',dong:'Sora',ngang:'160',dai:'200',day:'10',so_luong:5,ghi_chu:'',nhom_don_hang:''});
+   sheetRows=[don('r_a','30/12/2099'),don('r_b','29/12/2099')]; recomputeAllDayKeys();
+   const erp=date=>({date,ma:'SORA10-8',dong:'SORA',ngang:'160',dai:'200',day:'10',so_luong:2,ghi_chu:''});
+   window.docKhsxErp=async()=>({rows:[erp('30/12/2099'),erp('29/12/2099')],draft:{'30/12/2099':3,'29/12/2099':3},tam:['30/12/2099']});
+   await moLayKhsxSheet('ERP');
+   return ['30/12/2099','29/12/2099'].map(n=>{const i=document.querySelector(`[data-sheet-ngay="${n}"]`);return {tick:i.checked,bo:i.parentElement.textContent.includes('Bỏ 1 đơn')};});
+ });
+ assert.deepEqual(t,[{tick:false,bo:true},{tick:true,bo:false}]);
  assert.deepEqual(errors,[]);
 
  console.log('PASS lấy KHSX từ ERP');
