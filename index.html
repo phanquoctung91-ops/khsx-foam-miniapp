@@ -2630,7 +2630,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=301"></script>
+<script src="raw-data.js?v=302"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4173,6 +4173,13 @@ let deletedOrderIds = []; // id các đơn đã bị xoá tay — không hiện 
 let supabaseActiveOrderIds = new Set(); // chặn snapshot/cache cũ làm sống lại đơn đã xóa
 let supabaseOrdersLoaded = false;
 
+// Tên hiển thị theo mã hàng (anh chốt 29/12/2026). Chỉ đổi trên app; dong_goc giữ tên gốc cho luật bảng đặt phôi.
+const TEN_THEO_MA={HYBN:'Hybrid 2.0',LAEZN:'Enzo 2.0',CAST:'Standard Châu Âu',CAHB:'Hybrid Châu Âu',CAP:'Premium Châu Âu',CAG:'Latex Gold Châu Âu',CAZ:'3-Zone Châu Âu'};
+function doiTenTheoMa(o){
+  const m=String(o.ma||'').trim().toUpperCase().match(/^(HYBN|LAEZN|CAST|CAHB|CAP|CAG|CAZ)\d/);
+  if(m&&o.dong!==TEN_THEO_MA[m[1]]){ o.dong_goc=o.dong; o.dong=TEN_THEO_MA[m[1]]; }
+  return o;
+}
 function getOrders(){
   // Ngày đã chốt đầu vào -> lấy từ ảnh chụp đã lưu, bỏ qua dữ liệu sheet của ngày đó.
   // Ngày đã chốt nhưng ảnh chụp RỖNG hoặc thiếu -> coi như CHƯA chốt, đọc dữ liệu thật.
@@ -4208,7 +4215,7 @@ function getOrders(){
       : 0;
     if(!old || (o.is_warranty && warrantyScore(o)>warrantyScore(old))) byId.set(key,o);
   });
-  return [...byId.values()].filter(o=>!laDonRotLichSuDaHoanThanh(o));
+  return [...byId.values()].filter(o=>!laDonRotLichSuDaHoanThanh(o)).map(doiTenTheoMa);
 }
 function rebuildOrderEntityStore(){ orderEntityStore?.replace(getOrders()); }
 function getOrderById(id){ return orderEntityStore?.get(id) || getOrders().find(o=>o.id===id); }
@@ -4744,7 +4751,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 301;
+const APP_VERSION = 302;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -8259,7 +8266,7 @@ function kiemTraNgoaiCo(r){
   if(!isNaN(dai) && dai !== 200) lech.push(`chiều dài ${dai}`);
   if(!isNaN(day) && DAY_CHUAN.indexOf(day) === -1){
     // Dày 27 là bình thường với các dòng không dùng phôi mút ép TS cao su PU
-    const boQua = (day === 27 && khongDungPhoi(r.dong));
+    const boQua = (day === 27 && khongDungPhoi(r.dong_goc??r.dong));
     if(!boQua) lech.push(`độ dày ${day}`);
   }
   return lech;
@@ -12765,7 +12772,7 @@ function tinhDonDatPhoi(tuNgay, denNgay){
       });
       return;
     }
-    if(khongDungPhoi(o.dong)){
+    if(khongDungPhoi(o.dong_goc??o.dong)){
       const k = `${String(o.dong).toUpperCase()} — dòng không dùng phôi`;
       boQua[k] = (boQua[k] || 0) + sl;
       return;
