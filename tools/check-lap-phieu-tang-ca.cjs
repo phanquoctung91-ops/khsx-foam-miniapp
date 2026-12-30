@@ -33,7 +33,7 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
  assert.doesNotMatch(r.ds,/May|Bình/);
  assert.match(r.lichSu,/<b>PTC-1<\/b>/);   // kết quả hiện nguyên chữ, không thành HTML
  assert.deepEqual(gui,[{ngay:'2026-12-29',nv:[{id:'a',tc:3}],viec:'Dán hàng'}]);
- assert.equal(r.tt,'Đã lập PTC-2');
+ assert.equal(r.tt,'Đã gửi. Kết quả bên dưới.');
  assert.deepEqual(errors,[]);
  console.log('PASS nút lập phiếu tăng ca');
 })().catch(e=>{console.error('FATAL',e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r))});

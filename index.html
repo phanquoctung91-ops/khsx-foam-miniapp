@@ -2598,8 +2598,8 @@ body.mobile-view .nkx-tim{width:100%;}
     <label style="display:block;font-size:12px;font-weight:700;color:var(--text2);">Việc cần làm
       <input type="text" id="lapTcViec" maxlength="200" style="display:block;width:100%;font-size:14px;padding:8px;border:1px solid var(--border);border-radius:8px;"></label>
     <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;"><input type="checkbox" id="lapTcDongY"> Tổ viên đã đồng ý tăng ca</label>
-    <div class="btn-row" style="align-items:center;flex-wrap:wrap;"><button type="button" id="lapTcGui" class="primary-btn">Gửi</button><span id="lapTcStatus" class="save-status" aria-live="polite"></span></div>
-    <div id="lapTcLichSu" style="margin-top:10px;font-size:12.5px;color:var(--text2);line-height:1.5;"></div>
+    <div class="btn-row" style="align-items:center;flex-wrap:wrap;"><button type="button" id="lapTcGui" class="primary-btn">Gửi</button><span id="lapTcStatus" class="save-status" aria-live="polite" style="flex-basis:100%;white-space:pre-line;"></span></div>
+    <div id="lapTcLichSu" style="white-space:pre-line;margin-top:10px;font-size:12.5px;color:var(--text2);line-height:1.5;"></div>
   </div>
 </div>
 <div id="sheetXemTruocModal" class="capacity-modal" role="dialog" aria-modal="true" aria-labelledby="sheetXemTruocTitle">
@@ -2645,7 +2645,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=305"></script>
+<script src="raw-data.js?v=306"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4766,7 +4766,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 305;
+const APP_VERSION = 306;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -13983,8 +13983,9 @@ function loiLapTc(e){
 async function lapTcLichSu(ngay){
   const {data,error}=await supabaseDb.rpc('khsx_tc_yeu_cau_doc_v1',{p_ngay:ngay});
   const o=document.getElementById('lapTcLichSu');
-  if(error){ o.textContent=`Chưa đọc được trạng thái: ${error.message||error}`; return; }
+  if(error){ o.textContent=`Chưa đọc được trạng thái: ${error.message||error}`; return false; }
   o.innerHTML=(data||[]).map(y=>`<div style="color:var(--${y.trang_thai==='xong'?'success':y.trang_thai==='loi'||y.trang_thai==='het_han'?'danger':'text2'});"><b>${LAP_TC_TT[y.trang_thai]||''}</b> · ${new Date(y.tao_luc).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} · ${Number(y.so_nguoi)||0} người${y.ket_qua?`: ${thoatHtml(y.ket_qua)}`:''}</div>`).join('');
+  return true;
 }
 async function moLapTc(){
   if(!laChuTaiKhoan()) return;
@@ -13994,7 +13995,7 @@ async function moLapTc(){
   lapTc={ngay,nv:ds.map(p=>({id:p.id,tc:ddDong[p.id].tc}))};
   document.getElementById('lapTcTitle').textContent=`Lập phiếu tăng ca ${ngay.split('-').reverse().join('/')}`;
   document.getElementById('lapTcDs').innerHTML=ds.length
-    ? ds.map((p,i)=>`<div>${i+1}. ${thoatHtml(p.ten)} · 17:00–${17+ddDong[p.id].tc}:00</div>`).join('')+`<div style="margin-top:6px;color:var(--warning);">Gửi là ERP báo người duyệt ngay. Phiếu cá nhân của bạn và người ngoài tổ ERP không đưa vào phiếu.</div>`
+    ? ds.map((p,i)=>`<div>${i+1}. ${thoatHtml(p.ten)} · 17:00–${17+ddDong[p.id].tc}:00</div>`).join('')+`<div style="margin-top:6px;color:var(--warning);">Gửi là ERP báo người duyệt ngay. Phiếu của bạn lập riêng cùng lượt. Người ngoài tổ ERP không đưa vào phiếu.</div>`
     : '<div>Ngày này chưa có ai tăng ca.</div>';
   document.getElementById('lapTcDongY').checked=false;
   document.getElementById('lapTcGui').disabled=!ds.length;
@@ -14017,7 +14018,9 @@ document.getElementById('lapTcModal')?.addEventListener('click',async e=>{
     const res=await fetchCoHan(`${SUPABASE_URL}/functions/v1/khsx-tang-ca`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLIC_KEY,'Authorization':`Bearer ${session.access_token}`},body:JSON.stringify({ngay,nv:lapTc.nv,viec})},120000);
     const d=await res.json().catch(()=>null);
     if(!res.ok||d?.error){ nut.disabled=false; return ddBao('lapTcStatus',loiLapTc(d?.error||`HTTP ${res.status}`),'var(--danger)'); }
-    ddBao('lapTcStatus',d.ket_qua,d.ok?'var(--success)':'var(--danger)');
+    // Kết quả đầy đủ nằm ở khối trạng thái bên dưới, không hiện hai lần.
+    if(await lapTcLichSu(ngay)) return ddBao('lapTcStatus',d.ok?'Đã gửi. Kết quả bên dưới.':'Có lỗi, xem bên dưới.',d.ok?'var(--success)':'var(--danger)');
+    return ddBao('lapTcStatus',d.ket_qua,d.ok?'var(--success)':'var(--danger)');
   }catch(err){
     // Mất mạng giữa chừng: có thể phiếu đã lên ERP, không mời bấm lại ngay.
     ddBao('lapTcStatus',`Chưa rõ kết quả (${err.message||err}). Mở lại hộp này xem trạng thái trước khi bấm lại.`,'var(--danger)');
