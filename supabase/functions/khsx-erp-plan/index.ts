@@ -1,14 +1,16 @@
 // Đọc KHSX tổ Foam từ Lab trên ERP. Chỉ đọc, không ghi ERP.
 // Hôm nay (và đã qua): chỉ lệnh đã Xác nhận. Ngày tương lai còn lệnh Nháp: lấy cả bản soạn (anh chốt 29/12/2026).
-// Secret: ERP_AUTH = "token <api_key>:<api_secret>" của tài khoản ERP chỉ đọc.
+// Secret: ERP_USR + ERP_PWD (anh tự nhập trên Supabase, chốt 30/12/2026): hàm đăng nhập, đọc Lab, đăng xuất. Không lưu phiên, không in ra.
+// Chưa đặt hai mục đó thì dùng ERP_AUTH = "token <api_key>:<api_secret>".
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { adminClient, cors, json, originAllowed, publicClient, runtimeReady } from "../_shared/khsx-telegram-v121.ts";
+import { coDangNhap, dangNhap } from "../_shared/erp-login.ts";
 
-const ERP = "https://platform.nguoithuanviet.com/api/method/lab_minh_kha.api.";
+const SITE = "https://platform.nguoithuanviet.com/api/method/";
 
-async function erp(method: string, params: Record<string, string> = {}) {
-  const res = await fetch(`${ERP}${method}?${new URLSearchParams(params)}`, {
-    headers: { Authorization: Deno.env.get("ERP_AUTH") ?? "", Accept: "application/json" },
+async function erp(headers: Record<string, string>, method: string, params: Record<string, string> = {}) {
+  const res = await fetch(`${SITE}lab_minh_kha.api.${method}?${new URLSearchParams(params)}`, {
+    headers: { ...headers, Accept: "application/json" },
     signal: AbortSignal.timeout(45000),
   });
   if (!res.ok) throw new Error(`${method} HTTP ${res.status}`);
@@ -33,14 +35,17 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req, true) });
   if (req.method !== "POST") return json(req, { error: "METHOD_NOT_ALLOWED" }, 405, true);
   if (!originAllowed(req)) return json(req, { error: "ORIGIN_NOT_ALLOWED" }, 403, true);
-  if (!runtimeReady() || !Deno.env.get("ERP_AUTH")) return json(req, { error: "SERVER_NOT_CONFIGURED" }, 503, true);
+  if (!runtimeReady() || !coDangNhap()) return json(req, { error: "SERVER_NOT_CONFIGURED" }, 503, true);
   const authorization = req.headers.get("authorization") ?? "";
   if (!authorization.toLowerCase().startsWith("bearer ") || !await allowed(authorization)) {
     return json(req, { error: "FORBIDDEN" }, 403, true);
   }
+  let thoat = async () => {};
   try {
+    const phien = await dangNhap();
+    thoat = phien.thoat;
     const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // giờ Việt Nam
-    const weeks = ((await erp("ds_ky")) as { name: string; den_ngay: string }[]).filter((k) => k.den_ngay >= today);
+    const weeks = ((await erp(phien.headers, "ds_ky")) as { name: string; den_ngay: string }[]).filter((k) => k.den_ngay >= today);
     const rows: Record<string, unknown>[] = [];
     const draft: Record<string, number> = {}; // ngày -> số lệnh còn Nháp
     const tam = new Set<string>(); // ngày lấy theo bản soạn, còn có thể đổi
@@ -51,7 +56,7 @@ Deno.serve(async (req) => {
       ghi_chu: String(r.ghi_chu ?? ""),
     });
     for (const week of weeks) {
-      const plan = await erp("ke_hoach_xuong", { ky: week.name, to: "Foam" });
+      const plan = await erp(phien.headers, "ke_hoach_xuong", { ky: week.name, to: "Foam" });
       const future = new Set<string>();
       for (const [key, v] of Object.entries((plan.lenh_dem ?? {}) as Record<string, { nhap: number }>)) {
         const [ngay] = key.split("|");
@@ -65,7 +70,7 @@ Deno.serve(async (req) => {
       }
       if (!future.size) continue;
       // Bản soạn là danh sách đủ (gồm cả dòng đã Xác nhận), đã đối chiếu khớp 28-29/12.
-      for (const r of (await erp("ds_ban_soan", { ky: week.name })).dong ?? []) {
+      for (const r of (await erp(phien.headers, "ds_ban_soan", { ky: week.name })).dong ?? []) {
         if (r.to !== "Foam" || !future.has(r.ngay)) continue;
         push(r.ngay, r);
         tam.add(dmy(r.ngay));
@@ -74,6 +79,9 @@ Deno.serve(async (req) => {
     return json(req, { ok: true, rows, draft, tam: [...tam] }, 200, true);
   } catch (error) {
     console.error("ERP_PLAN_FAILED", String(error));
-    return json(req, { error: "ERP_READ_FAILED" }, 502, true);
+    const dn = String(error).includes("ERP_LOGIN_FAILED");
+    return json(req, { error: dn ? "ERP_LOGIN_FAILED" : "ERP_READ_FAILED" }, 502, true);
+  } finally {
+    await thoat();
   }
 });
