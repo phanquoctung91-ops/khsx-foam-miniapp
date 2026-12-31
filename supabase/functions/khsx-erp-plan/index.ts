@@ -55,7 +55,18 @@ Deno.serve(async (req) => {
       dai: String(r.dai ?? ""), day: String(r.day ?? ""), so_luong: Number(r.so_luong) || 0,
       ghi_chu: String(r.ghi_chu ?? ""),
     });
+    // Ghi chú YCSX (ycsx_gc) nằm ở bản soạn, tách khỏi ghi_chu của dòng (anh chốt 31/12/2026).
+    const gc: Record<string, unknown>[] = [];
     for (const week of weeks) {
+      const soan = ((await erp(phien.headers, "ds_ban_soan", { ky: week.name })).dong ?? []) as Record<string, unknown>[];
+      for (const r of soan) {
+        const chu = ([] as unknown[]).concat(r.ycsx_gc ?? []).filter(Boolean).join(" · ");
+        if (r.to !== "Foam" || String(r.ngay) < today || !chu) continue;
+        gc.push({
+          date: dmy(String(r.ngay)), ma: r.ma, ngang: String(r.ngang ?? ""), dai: String(r.dai ?? ""),
+          day: String(r.day ?? ""), so_luong: Number(r.so_luong) || 0, gc: chu,
+        });
+      }
       const plan = await erp(phien.headers, "ke_hoach_xuong", { ky: week.name, to: "Foam" });
       const future = new Set<string>();
       for (const [key, v] of Object.entries((plan.lenh_dem ?? {}) as Record<string, { nhap: number }>)) {
@@ -70,13 +81,13 @@ Deno.serve(async (req) => {
       }
       if (!future.size) continue;
       // Bản soạn là danh sách đủ (gồm cả dòng đã Xác nhận), đã đối chiếu khớp 28-29/12.
-      for (const r of (await erp(phien.headers, "ds_ban_soan", { ky: week.name })).dong ?? []) {
-        if (r.to !== "Foam" || !future.has(r.ngay)) continue;
-        push(r.ngay, r);
-        tam.add(dmy(r.ngay));
+      for (const r of soan) {
+        if (r.to !== "Foam" || !future.has(String(r.ngay))) continue;
+        push(String(r.ngay), r);
+        tam.add(dmy(String(r.ngay)));
       }
     }
-    return json(req, { ok: true, rows, draft, tam: [...tam] }, 200, true);
+    return json(req, { ok: true, rows, draft, tam: [...tam], gc }, 200, true);
   } catch (error) {
     console.error("ERP_PLAN_FAILED", String(error));
     const dn = String(error).includes("ERP_LOGIN_FAILED");

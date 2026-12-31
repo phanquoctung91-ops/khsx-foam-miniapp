@@ -29,6 +29,9 @@ globalThis.fetch = ((input: Request | string | URL, init?: RequestInit) => {
   if (ten === "ke_hoach_xuong") {
     return Promise.resolve(tra({ message: { theo_ngay: [{ ngay: "2999-01-01", dong: [{ ma: "A", so_luong: 2 }] }], lenh_dem: {} } }));
   }
+  if (ten === "ds_ban_soan") {
+    return Promise.resolve(tra({ message: { dong: [{ to: "Foam", ngay: "2999-01-01", ma: "A", so_luong: 1, ycsx_gc: ["Bo góc"] }] } }));
+  }
   return Promise.resolve(tra({ message: "ok" }));
 }) as typeof fetch;
 
@@ -37,8 +40,8 @@ const bam = () => handler(new Request("http://fn.test", { method: "POST", header
 const dung = (dk: boolean, ten: string) => { if (!dk) throw new Error("SAI: " + ten + " " + goi.join(",")); };
 
 let r = await bam(), d = await r.json();
-dung(r.status === 200 && d.rows.length === 1, "đọc được");
-dung(goi.join() === "login,ds_ky +cookie,ke_hoach_xuong +cookie,logout +cookie", "thứ tự gọi");
+dung(r.status === 200 && d.rows.length === 1 && d.gc[0].gc === "Bo góc", "đọc được cả ghi chú YCSX");
+dung(goi.join() === "login,ds_ky +cookie,ds_ban_soan +cookie,ke_hoach_xuong +cookie,logout +cookie", "thứ tự gọi");
 dung(!JSON.stringify(d).includes("mat-khau-gia"), "không lộ mật khẩu");
 goi.length = 0; dungMatKhau = false;
 r = await bam(); d = await r.json();

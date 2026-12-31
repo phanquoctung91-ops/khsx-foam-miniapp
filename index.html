@@ -2645,7 +2645,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=306"></script>
+<script src="raw-data.js?v=307"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4766,7 +4766,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 306;
+const APP_VERSION = 307;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -12005,6 +12005,29 @@ function ghepDongErp(rows,nhap={}){
   new Set(rows.map(r=>r.date).filter(d=>nhap[d])).forEach(d=>out.push(...donTuNguonCuaNgay(d)));
   return out;
 }
+// Ghi chú YCSX của Lab: gắn vào đơn cùng ngày + mã + cỡ. Chỉ một phần số tấm có ghi chú thì ghi "1/2 tấm: …"
+// trên đơn đầu tiên, để tổ không làm cả lô (anh chốt 31/12/2026). Đơn mới: nối vào ghi_chu; đơn đã có: để ở gc_them.
+function ganGhiChuYcsx(rows,gc){
+  const so=v=>Number(String(v??'').replace(',','.'))||0;
+  const khoa=r=>[r.date,String(r.ma||'').trim().toUpperCase(),so(r.ngang),so(r.dai),so(r.day)].join('|');
+  const theo=new Map();
+  (gc||[]).forEach(g=>{ const k=khoa(g), m=theo.get(k)||new Map(); m.set(g.gc,(m.get(g.gc)||0)+so(g.so_luong)); theo.set(k,m); });
+  const idCu=new Set(getOrders().map(o=>String(o.id)));
+  const out=rows.map(r=>({...r}));
+  theo.forEach((m,k)=>{
+    const ds=out.filter(r=>khoa(r)===k); if(!ds.length) return;
+    const tong=ds.reduce((t,r)=>t+so(r.so_luong),0);
+    m.forEach((sl,chu)=>{
+      const du=sl>=tong, text=du?chu:`${sl}/${tong} tấm: ${chu}`;
+      (du?ds:ds.slice(0,1)).forEach(r=>{
+        if(String(r.ghi_chu||'').includes(chu)) return;
+        if(idCu.has(String(r.id))) r.gc_them=[r.gc_them,text].filter(Boolean).join(' · ');
+        else r.ghi_chu=[r.ghi_chu,text].filter(Boolean).join(' · ');
+      });
+    });
+  });
+  return out;
+}
 async function moLayKhsxSheet(nguon='Sheet'){
   if(!(canManage()||hasPermOrOwner('khsx_sync_source'))) return;   // Quản lý, hoặc Quản lý 2 được cấp quyền Đồng bộ kế hoạch từ nguồn (máy chủ kiểm lại)
   const hop=document.getElementById('sheetXemTruocModal'), than=document.getElementById('sheetXemTruocBody');
@@ -12013,7 +12036,7 @@ async function moLayKhsxSheet(nguon='Sheet'){
   let rows, nhap={}, tam=[];
   try{
     // Ngày tương lai lấy theo bản soạn (tam) là danh sách đủ: được thêm và bỏ; ngày còn Nháp khác chỉ thêm (anh chốt 29/12/2026).
-    if(nguon==='ERP'){ const d=await docKhsxErp(); nhap=d.draft||{}; tam=d.tam||[]; rows=ghepDongErp(d.rows,Object.fromEntries(Object.entries(nhap).filter(([n])=>!tam.includes(n)))); }
+    if(nguon==='ERP'){ const d=await docKhsxErp(); nhap=d.draft||{}; tam=d.tam||[]; rows=ganGhiChuYcsx(ghepDongErp(d.rows,Object.fromEntries(Object.entries(nhap).filter(([n])=>!tam.includes(n)))),d.gc); }
     else rows=(await readSheetPlanSource()).rows;
   }
   catch(e){ than.innerHTML=`<div style="color:var(--danger);">Không đọc được ${nguon}: ${thoatHtml(e.message||String(e))}</div>`; return; }
@@ -12033,12 +12056,13 @@ async function moLayKhsxSheet(nguon='Sheet'){
       const idCu=new Set(cu.map(o=>String(o.id)));
       const them=moi.filter(r=>!idCu.has(String(r.id))), bo=cu.filter(o=>!idMoi.has(String(o.id)));
       const boCoSo=bo.filter(coTienDoDon), boHuy=bo.filter(o=>!coTienDoDon(o));
-      const khoa=isPlanLocked(ngay)||lockedProgressDates.includes(ngay), giong=!them.length&&!bo.length;
+      const khoa=isPlanLocked(ngay)||lockedProgressDates.includes(ngay), themGc=moi.filter(r=>r.gc_them), giong=!them.length&&!bo.length&&!themGc.length;
       return `<label style="display:block;border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:13px;">`
         +`<input type="checkbox" data-sheet-ngay="${ngay}"${khoa||giong?' disabled':tam.includes(ngay)?'':' checked'}> <b>${ngay}</b> — ${nguon} có ${moi.length} dòng`
         +(nhap[ngay]?`<div style="margin-top:4px;color:var(--warning);">${tam.includes(ngay)?`Bản Nháp (${nhap[ngay]} lệnh chưa Xác nhận), còn có thể đổi. Muốn lấy thì tick`:`Còn ${nhap[ngay]} lệnh Nháp chưa Xác nhận: ngày này chỉ thêm đơn, không bỏ đơn nào`}</div>`:'')
         +(khoa?' · <span style="color:var(--text2);">🔒 ngày đang chốt, không đổi</span>':giong?' · <span style="color:var(--success);">giống trên app, không có gì đổi</span>':'')
         +(them.length?`<div style="margin-top:4px;color:var(--success);">Thêm ${them.length} đơn: ${tomTat(them)}</div>`:'')
+        +[...them.filter(r=>r.ghi_chu&&r.ghi_chu.includes('tấm: ')),...themGc].map(r=>`<div style="margin-top:4px;color:var(--warning);">Ghi chú ${thoatHtml(r.ma||'')} ${thoatHtml(formatKichThuoc(r))}: ${thoatHtml(r.gc_them||r.ghi_chu)}</div>`).join('')
         +(boHuy.length?`<div style="margin-top:4px;color:var(--danger);">Bỏ ${boHuy.length} đơn chưa làm: ${tomTat(boHuy)}</div>`:'')
         +(boCoSo.length?`<div style="margin-top:4px;color:var(--warning);">${nguon} bỏ ${boCoSo.length} đơn đã có số — giữ lại, đưa vào "Đơn cần kiểm tra": ${tomTat(boCoSo)}</div>`:'')
         +`</label>`;
@@ -12061,9 +12085,17 @@ document.getElementById('sheetXemTruocModal')?.addEventListener('click',async e=
   const kq=await reconcileSourceRowsToSupabase(rows,{silent:false});
   nut.disabled=false;
   if(!kq.ok) return bao(`Chưa ghi được: ${kq.error?.message||kq.error?.code||(kq.skipped?'đang ghi dở lượt trước, thử lại sau':'lỗi không rõ')}`,'var(--danger)');
+  const them=rows.filter(r=>r.gc_them).map(r=>({id:String(r.id),gc:r.gc_them}));
+  let soGc=0;
+  if(them.length){
+    const {data,error}=await supabaseDb.rpc('khsx_them_ghi_chu_v1',{p_ds:them});
+    if(error){ nut.disabled=false; return bao(`Đã ghi đơn, CHƯA ghi được ghi chú: ${error.message||error.code}. Bấm Đồng ý lại.`,'var(--danger)'); }
+    soGc=Number(data)||0;
+    if(soGc) await loadSupabaseOperationalData();
+  }
   sheetXemTruoc=null; nut.remove();
   // Ghi xong: tự đóng bảng, chỉ hiện ô vuông "Thành công" khoảng 1 giây rồi tắt (anh chốt 20/10/2026). Chi tiết đầy đủ vẫn ghi ở dòng trạng thái đồng bộ.
-  const chiTiet=`Đã ghi ${ngays.length} ngày: thêm ${kq.inserted} đơn · bỏ ${kq.cancelled} đơn chưa làm${kq.review_count?` · ${kq.review_count} đơn cần kiểm tra (nút ⚠ ở đầu trang)`:''}${kq.skipped_locked?` · ${kq.skipped_locked} đơn giữ nguyên vì ngày đang chốt`:''}.`;
+  const chiTiet=`Đã ghi ${ngays.length} ngày: thêm ${kq.inserted} đơn · bỏ ${kq.cancelled} đơn chưa làm${soGc?` · thêm ghi chú ${soGc} đơn`:''}${kq.review_count?` · ${kq.review_count} đơn cần kiểm tra (nút ⚠ ở đầu trang)`:''}${kq.skipped_locked?` · ${kq.skipped_locked} đơn giữ nguyên vì ngày đang chốt`:''}.`;
   hop.style.display='none';
   supabaseStatus(chiTiet,true);
   hienThanhCong('Thành công',`Thêm ${kq.inserted} · bỏ ${kq.cancelled}${kq.review_count?` · ${kq.review_count} cần kiểm tra`:''}`);

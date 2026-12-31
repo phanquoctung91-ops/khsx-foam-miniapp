@@ -54,6 +54,23 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
    return ['30/12/2099','29/12/2099'].map(n=>{const i=document.querySelector(`[data-sheet-ngay="${n}"]`);return {tick:i.checked,bo:i.parentElement.textContent.includes('Bỏ 1 đơn')};});
  });
  assert.deepEqual(t,[{tick:false,bo:true},{tick:true,bo:false}]);
+ // Ghi chú YCSX: đơn đã có nhận gc_them, đơn mới nối vào ghi_chu; một phần số tấm thì ghi "1/2 tấm".
+ const g=await page.evaluate(()=>{
+   const don=(id,ma,sl,gc)=>({id,date:'30/12/2099',ma,dong:'KH',ngang:'180',dai:'200',day:'22',so_luong:sl,ghi_chu:gc,nhom_don_hang:''});
+   sheetRows=[don('r_co','KH22-8',2,'YCSX 861'),don('r_du','KH22-6',1,'Bo góc')]; recomputeAllDayKeys();
+   const y=(ma,sl)=>({date:'30/12/2099',ma,ngang:'180',dai:'200',day:'22',so_luong:sl,gc:'Bo góc'});
+   return ganGhiChuYcsx([don('r_co','KH22-8',2,'YCSX 861'),don('r_du','KH22-6',1,'Bo góc'),don('r_moi','KH22-4',1,'')],[y('KH22-8',1),y('KH22-6',1),y('KH22-4',1)])
+     .map(r=>[r.id,r.ghi_chu,r.gc_them||'']);
+ });
+ assert.deepEqual(g,[['r_co','YCSX 861','1/2 tấm: Bo góc'],['r_du','Bo góc',''],['r_moi','Bo góc','']]);
+ // Ngày chỉ đổi ghi chú vẫn tick được và hiện dòng ghi chú.
+ const v=await page.evaluate(async()=>{
+   window.docKhsxErp=async()=>({rows:[{date:'30/12/2099',ma:'KH22-8',dong:'KH',ngang:'180',dai:'200',day:'22',so_luong:2,ghi_chu:'YCSX 861'},{date:'30/12/2099',ma:'KH22-6',dong:'KH',ngang:'180',dai:'200',day:'22',so_luong:1,ghi_chu:''}],gc:[{date:'30/12/2099',ma:'KH22-8',ngang:'180',dai:'200',day:'22',so_luong:1,gc:'Bo góc'}]});
+   await moLayKhsxSheet('ERP');
+   const i=document.querySelector('[data-sheet-ngay="30/12/2099"]');
+   return {tick:!i.disabled&&i.checked,chu:i.parentElement.textContent};
+ });
+ assert.equal(v.tick,true); assert.match(v.chu,/Ghi chú KH22-8 .*1\/2 tấm: Bo góc/);
  assert.deepEqual(errors,[]);
 
  console.log('PASS lấy KHSX từ ERP');
