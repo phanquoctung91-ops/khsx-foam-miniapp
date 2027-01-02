@@ -180,7 +180,7 @@ function veTabDangMo(){ const t=document.querySelector('.panel.active')?.id.repl
 4. Sửa số sau khi đổi tổ: **giữ cho tổ đã làm** (M5).
 5. Đơn tháng trước **không cộng** vào kế hoạch tháng này, hiện riêng dòng "Chuyển kỳ".
 
-Các định nghĩa còn lại trong bảng trên (Đơn rớt, Đang sản xuất, màu) là đề xuất, cần anh Tùng duyệt trong plan. Còn phải hỏi anh Tùng: khi **giảm** số ở ô có hai người làm thì trừ công của ai, và kỳ lương nào bắt đầu áp dụng mục 3.
+Các định nghĩa còn lại trong bảng trên (Đơn rớt, Đang sản xuất, màu) là đề xuất, cần anh Tùng duyệt trong plan. **Chạy K7 trước khi làm L1.** Chỉ khi K7 cho thấy trường hợp này xảy ra nhiều mới hỏi anh Tùng: giảm số ở ô có hai người làm thì trừ công của ai, và áp dụng từ kỳ lương nào.
 
 Viết **một bộ hàm tính chung** và cho mọi màn gọi vào, có bài kiểm tra cùng một bộ đơn cho ra cùng một số. Không sửa lẻ từng màn.
 
@@ -192,7 +192,7 @@ Anh Tùng muốn làm một lần (02/01/2027). Nghĩa là **một plan, một l
 **Ngoài phạm vi:** T5 (chỉ tải phần thay đổi), trừ việc thêm `.order()`; khôi phục thật từ gói sao lưu. L12, L13 chỉ kiểm, có bằng chứng lỗi mới sửa.
 
 **Thứ tự trong nhánh:**
-1. Chạy K1–K6 khi anh Tùng đồng ý. Lưu lại số KPI hiện tại của một tháng đã xong để so sánh.
+1. Chạy K1–K7 khi anh Tùng đồng ý. Lưu lại số KPI hiện tại của một tháng đã xong để so sánh.
 2. M1–M8, T1, T2, T6. Số KPI phải **không đổi**, trừ chỗ sửa lỗi có giải thích.
 3. T3, T4 và `.order()`. Số KPI không đổi.
 4. L2, L3, L9, L10, L11.
@@ -211,7 +211,7 @@ Anh Tùng muốn làm một lần (02/01/2027). Nghĩa là **một plan, một l
 
 ## 7. Câu kiểm trên dữ liệu thật (chỉ đọc)
 
-Chưa chạy. Cần đối chiếu schema thật. Chỉ chạy `select`; nếu thấy lệch thì báo anh Tùng, **không tự sửa dữ liệu**.
+K1–K6 chưa chạy, K7 mới chạy trên dữ liệu giả. Cần đối chiếu schema thật. Chỉ chạy `select`; nếu thấy lệch thì báo anh Tùng, **không tự sửa dữ liệu**.
 
 ```sql
 -- K1 (M5): cùng đơn, ngày, công đoạn nhưng nhiều tổ
@@ -242,6 +242,44 @@ select pg_get_functiondef('public.khsx_gio_cong_theo_to_v1(date,date)'::regproce
 select relname, n_live_tup from pg_stat_user_tables where relname like 'khsx_%' order by 2 desc;
 ```
 
+### K7 (L1): hai người làm chung một ô có thường xảy ra không
+
+Đếm 60 ngày gần nhất. Mỗi "ô" là một đơn, một ngày, một công đoạn, một tổ. Đã chạy thử đúng trên Postgres 16 với dữ liệu giả, chưa chạy trên dữ liệu thật.
+
+```sql
+with lan as (
+  select stage::text as stage, completed_by_worker_id as nguoi, applied_quantity as sl,
+    lag(applied_quantity) over o as sl_truoc,
+    lag(completed_by_worker_id) over o as nguoi_truoc,
+    order_id||'|'||work_date||'|'||stage||'|'||kpi_team as o_nhap
+  from public.khsx_stage_operations
+  where stage in ('may','dong_goi') and work_date >= current_date - 60
+  window o as (partition by order_id, work_date, stage, kpi_team order by received_at, operation_id)
+), moi_o as (
+  select stage, o_nhap,
+    bool_or(nguoi <> nguoi_truoc and sl > sl_truoc) as lam_chung,
+    bool_or(nguoi <> nguoi_truoc and sl = sl_truoc) as chi_doi_ten,
+    bool_or(sl < sl_truoc) as co_giam,
+    coalesce(sum(sl_truoc) filter (where nguoi <> nguoi_truoc and sl > sl_truoc),0) as tam_bi_chuyen
+  from lan group by 1,2
+)
+select stage as cong_doan, count(*) as tong_o,
+  count(*) filter (where lam_chung) as o_hai_nguoi_lam_chung,
+  count(*) filter (where chi_doi_ten) as o_chi_doi_ten,
+  count(*) filter (where co_giam) as o_co_giam_so,
+  count(*) filter (where lam_chung and co_giam) as o_lam_chung_va_giam,
+  sum(tam_bi_chuyen) as tam_nguoi_truoc_bi_mat
+from moi_o group by 1 order by 1;
+```
+
+| Cột | Gần bằng 0 | Nhiều |
+|---|---|---|
+| `o_hai_nguoi_lam_chung` | Xem lại với anh Tùng: có thể chỉ cần cảnh báo khi đổi người | Đổi cách chia công như mục 5 |
+| `o_lam_chung_va_giam` | Không cần luật riêng, quản lý chọn lại người | Hỏi anh Tùng trừ công của ai |
+| `tam_nguoi_truoc_bi_mat` | Gần như không ảnh hưởng lương | Ước lượng số tấm đã ghi sang người khác |
+
+"Làm chung" được suy ra từ việc đổi tên kèm tăng số, nên có thể gồm cả ô chọn nhầm người rồi sửa. Nếu nhiều thì xem vài đơn cụ thể trước khi kết luận.
+
 ## 8. Giao diện (giữ từ bản 2, làm sau cùng)
 
 | Mã | Việc | Tình trạng |
@@ -259,7 +297,7 @@ Claude trên máy tính điền các cột đến "Bằng chứng". **Cột "Ki�
 
 | Mã | Anh Tùng duyệt (ngày) | Trạng thái | Commit | Bằng chứng (lệnh, kết quả, ảnh) | Khác với đề xuất, lý do | Kiểm lại |
 |---|---|---|---|---|---|---|
-| K1–K6 | | Chưa làm | | | | |
+| K1–K7 | | Chưa làm | | | | |
 | M1 | | Chưa làm | | | | |
 | M2 | | Chưa làm | | | | |
 | M3 | | Chưa làm | | | | |
