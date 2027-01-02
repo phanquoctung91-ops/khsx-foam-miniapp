@@ -180,16 +180,34 @@ function veTabDangMo(){ const t=document.querySelector('.panel.active')?.id.repl
 4. Sửa số đã nhập sau khi đổi tổ: giữ cho tổ đã làm (M5)? Đề xuất: giữ.
 5. "Kế hoạch" ở KHSX "Tất cả ngày" có cộng đơn tháng trước chuyển sang không?
 
+**Phương án đề xuất, CHƯA được anh Tùng chốt:** (1) tách hai số; (2) kế hoạch theo tổ hiện tại, phần tổ cũ đã làm vẫn ghi cho tổ cũ; (3) người sau chỉ nhận phần tăng thêm; (4) giữ cho tổ đã làm; (5) không cộng, hiện riêng dòng "Chuyển kỳ".
+
 Sau khi chốt, viết **một bộ hàm tính chung** và cho mọi màn gọi vào, có bài kiểm tra cùng một bộ đơn cho ra cùng một số. Không sửa lẻ từng màn.
 
-## 6. Thứ tự làm
+## 6. Kế hoạch: một lần phát hành
 
-1. Chạy các câu chỉ đọc ở mục 7, khi anh Tùng đồng ý.
-2. M1, M2, M3, M4, M7, M8: sửa nhỏ, chặn mất số.
-3. T1, T2, T6: nhanh hơn, không đổi con số nào.
-4. L3, L2, rồi M5, M6, L9, L10, L11.
-5. Mục 5 và L1, L4–L8, sau khi anh Tùng chốt.
-6. T3, T4, T5, rồi phần giao diện ở mục 8.
+Anh Tùng muốn làm một lần (02/01/2027). Nghĩa là **một plan, một lần phát hành**, nhưng vẫn mỗi vấn đề một commit để gỡ riêng được khi có lỗi.
+
+**Trong phạm vi:** M1–M8, T1–T4, T6, L1–L11, mục 5, V1, V4, V5, V6.
+**Ngoài phạm vi:** T5 (chỉ tải phần thay đổi), trừ việc thêm `.order()`; khôi phục thật từ gói sao lưu. L12, L13 chỉ kiểm, có bằng chứng lỗi mới sửa.
+
+**Thứ tự trong nhánh:**
+1. Chạy K1–K6 khi anh Tùng đồng ý. Lưu lại số KPI hiện tại của một tháng đã xong để so sánh.
+2. M1–M8, T1, T2, T6. Số KPI phải **không đổi**, trừ chỗ sửa lỗi có giải thích.
+3. T3, T4 và `.order()`. Số KPI không đổi.
+4. L2, L3, L9, L10, L11.
+5. Bộ hàm tính chung theo mục 5, rồi L1, L4–L8.
+6. V1, V4, V5, V6.
+
+**Phần máy chủ (L1, L2, L3, L11; L10 là edge function):** lấy định nghĩa hàm đang chạy về so với repo trước, vì hai bên có thể lệch. Viết từng migration riêng, kèm câu lệnh quay lại bản cũ. Chỉ áp lên bản đang chạy khi anh Tùng duyệt từng cái. Bản app cũ vẫn phải chạy được với máy chủ mới, vì có máy chưa tải lại trang.
+
+**Điều kiện để phát hành:**
+- [ ] Bảng so sánh số cũ và số mới của cùng một tháng; mọi chỗ khác nhau đều nói rõ do mã nào.
+- [ ] Thử mất mạng giữa chừng, trên một iPhone và một Android thật.
+- [ ] Các bài trong `tools/` không hỏng thêm so với bản 310.
+- [ ] Phiên kiểm tra đã điền cột "Kiểm lại".
+- [ ] L1 áp dụng từ đầu một kỳ lương, không tính lại kỳ cũ; tổ trưởng đã được báo.
+- [ ] Phát hành ngoài giờ nhập liệu và có sẵn cách quay lại bản 310 (vẫn phải tăng `APP_VERSION` để máy đã cập nhật tải lại).
 
 ## 7. Câu kiểm trên dữ liệu thật (chỉ đọc)
 
