@@ -18,7 +18,7 @@
 ## 1. Việc Claude trên máy tính cần làm
 
 1. Đọc `CLAUDE.md` và file này. Tự kiểm lại từng phát hiện, **không mặc định file này đúng**. Không đồng ý thì ghi lý do.
-2. Lập plan theo mục 6. **Chưa sửa code khi anh Tùng chưa duyệt plan.** Mục 5 phải có câu trả lời của anh Tùng trước khi đổi bất kỳ công thức nào.
+2. Lập plan theo mục 6. **Chưa sửa code khi anh Tùng chưa duyệt plan.** Công thức theo mục 5; điểm nào mục 5 ghi còn phải hỏi thì hỏi trước khi sửa.
 3. Làm trên nhánh `claude/de-xuat-cai-tien-tien-do`. Mỗi vấn đề một commit. Không tự gộp vào `main`, vì `main` là bản đang chạy thật.
 4. Xong mỗi vấn đề thì điền bảng mục 9. Chỉ ghi `Xong` khi đã chạy kiểm tra và có bằng chứng.
 5. Không thử trên dữ liệu thật. Không chạy `supabase db push`.
@@ -64,7 +64,7 @@ if(!ok){ donDangCho.add(item.order_id); continue; }   // đơn khác vẫn gửi
 ### M5. Sửa số sau khi đổi tổ sinh hai dòng trên máy chủ [Code]
 - **Chỗ:** máy chủ lưu theo (đơn, ngày, công đoạn, **tổ**). App gửi tổ **hiện tại** (`toKpiKhiNhapCongDoan`, `4194`) và khi đọc chỉ giữ dòng cuối (`5978`, `6185`, `14679`).
 - **Ví dụ:** kế hoạch 20. Tổ 1 dán 10, chuyển sang Tổ 2, nhập lại 10: máy chủ giữ 20, app hiện 10. Nhập 20 thì bị từ chối.
-- **Sửa:** số đã có thì sửa vào tổ đã ghi (`_<công đoạn>_to`); khi đọc thì cộng theo tổ, không ghi đè. Cần anh Tùng chốt ở mục 5.
+- **Sửa:** số đã có thì sửa vào tổ đã ghi (`_<công đoạn>_to`); khi đọc thì cộng theo tổ, không ghi đè. Đã chốt ở mục 5.
 
 ### M6. Số vừa lưu có thể biến mất tạm thời [Code]
 - **Chỗ:** `queueStagePatchForSupabase` không tăng `supabaseOperationalLoadSeq`, trong khi gán tổ thì có (`9440`, `9479`). Một lượt đọc bắt đầu trước lúc lưu có thể ghi đè số mới.
@@ -135,7 +135,7 @@ function veTabDangMo(){ const t=document.querySelector('.panel.active')?.id.repl
 
 | Mã | Phát hiện | Chỗ | Hướng sửa |
 |---|---|---|---|
-| L1 | Hai người cùng làm một đơn, cùng ngày và tổ: người ghi sau nhận **hết** công. A may 5, B nâng lên 10 thì B được 10, A mất 5. Code ghi là cố ý ("một dòng = một người") [Code] | `20260925120000:190-201` | Anh Tùng chốt (mục 5) |
+| L1 | Hai người cùng làm một đơn, cùng ngày và tổ: người ghi sau nhận **hết** công. A may 5, B nâng lên 10 thì B được 10, A mất 5. Code ghi là cố ý ("một dòng = một người") [Code] | `20260925120000:190-201` | Đã chốt: người sau chỉ nhận phần tăng thêm (mục 5) |
 | L2 | Khóa tài khoản thì công cũ của người đó biến mất khỏi trang Lương, trong khi Năng lực vẫn tính [Code] | `20260925120000:33`, `index.html:12485` | Lương lấy cả người đã nghỉ nếu có công trong kỳ |
 | L3 | Giờ công "Toàn xưởng" lại tính cả xưởng may. Bản 03/11 đã loại, bản 09/11 viết lại và làm mất dòng đó, nên năng suất toàn xưởng bị thấp [Code] | `20261103100000:244`, `20261109100000:72-98` | Khôi phục đúng dòng lọc, sau khi xem hàm đang chạy |
 | L4 | Vòng tổ ghi "còn 0 / 100%" khi việc hôm nay chưa xong, vì cộng cả hàng rớt. Kế hoạch 50, xong 20 của hôm nay và 30 cũ thì hiện 50/50 [Code] | `8552-8582` | "Còn" chỉ tính đơn của ngày đang xem; hàng rớt ghi riêng |
@@ -149,7 +149,7 @@ function veTabDangMo(){ const t=document.querySelector('.panel.active')?.id.repl
 | L12 | Hủy đơn có tiến độ rồi khôi phục có thể nhân đôi số [Chưa chắc: hàm máy chủ không có trong repo] | `6028`, `9656` | Lấy hàm đang chạy về kiểm trước |
 | L13 | Tách đơn rồi KHSX đổi số lượng có thể tạo thêm đơn trùng [Chưa chắc] | `7106`, `20261015090000` | Kiểm bằng dữ liệu thử |
 
-## 5. Một định nghĩa cho mỗi số (cần anh Tùng chốt)
+## 5. Một định nghĩa cho mỗi số (anh Tùng đã chốt 02/01/2027)
 
 **Hiện trạng:**
 
@@ -173,16 +173,16 @@ function veTabDangMo(){ const t=document.querySelector('.panel.active')?.id.repl
 | Chưa bắt đầu / Đang sản xuất | Chưa có số nào / đã có số, chưa đủ, chưa quá ngày. |
 | Màu | 95 / 85 / 60 cho mọi màn. |
 
-**Câu hỏi cho anh Tùng:**
-1. Đồng ý tách "Sản lượng đóng gói" và "Hoàn thành kế hoạch" như trên?
-2. Đơn đổi tổ thì kế hoạch tính cho tổ ban đầu hay tổ hiện tại?
-3. Hai người cùng làm một ô thì công chia thế nào (L1)? Đề xuất: người sau chỉ nhận phần tăng thêm.
-4. Sửa số đã nhập sau khi đổi tổ: giữ cho tổ đã làm (M5)? Đề xuất: giữ.
-5. "Kế hoạch" ở KHSX "Tất cả ngày" có cộng đơn tháng trước chuyển sang không?
+**Anh Tùng đã chốt ngày 02/01/2027:**
+1. Tách hai số: "Sản lượng đóng gói" và "Hoàn thành kế hoạch".
+2. Đơn đổi tổ: kế hoạch tính cho **tổ hiện tại**. Phần tổ cũ đã làm vẫn ghi cho tổ cũ.
+3. Hai người làm chung một ô: người sau **chỉ nhận phần tăng thêm** (L1). Áp dụng từ đầu một kỳ lương, không tính lại kỳ cũ.
+4. Sửa số sau khi đổi tổ: **giữ cho tổ đã làm** (M5).
+5. Đơn tháng trước **không cộng** vào kế hoạch tháng này, hiện riêng dòng "Chuyển kỳ".
 
-**Phương án đề xuất, CHƯA được anh Tùng chốt:** (1) tách hai số; (2) kế hoạch theo tổ hiện tại, phần tổ cũ đã làm vẫn ghi cho tổ cũ; (3) người sau chỉ nhận phần tăng thêm; (4) giữ cho tổ đã làm; (5) không cộng, hiện riêng dòng "Chuyển kỳ".
+Các định nghĩa còn lại trong bảng trên (Đơn rớt, Đang sản xuất, màu) là đề xuất, cần anh Tùng duyệt trong plan. Còn phải hỏi anh Tùng: khi **giảm** số ở ô có hai người làm thì trừ công của ai, và kỳ lương nào bắt đầu áp dụng mục 3.
 
-Sau khi chốt, viết **một bộ hàm tính chung** và cho mọi màn gọi vào, có bài kiểm tra cùng một bộ đơn cho ra cùng một số. Không sửa lẻ từng màn.
+Viết **một bộ hàm tính chung** và cho mọi màn gọi vào, có bài kiểm tra cùng một bộ đơn cho ra cùng một số. Không sửa lẻ từng màn.
 
 ## 6. Kế hoạch: một lần phát hành
 

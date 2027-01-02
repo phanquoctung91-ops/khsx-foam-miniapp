@@ -16,3 +16,16 @@ trang.
 **Áp dụng:** Mọi thay đổi trong `index.html` (và các file khác trong repo) — dù
 là bugfix 1 dòng, đổi màu, hay tính năng lớn — đều phải qua bước lập plan trước.
 Chỉ khi anh Tùng xác nhận đồng ý plan thì mới bắt đầu sửa code.
+
+## Mỗi lần sửa là một nâng cấp lớn
+Anh Tùng chốt ngày 02/01/2027.
+
+- Gom các thay đổi thành **một đợt**: một plan, một lần phát hành. Trong đợt vẫn
+  mỗi vấn đề một commit để gỡ riêng được.
+- Chốt phạm vi trong plan. Ý mới phát sinh giữa chừng thì ghi vào đợt sau.
+- Trước khi phát hành phải kiểm toàn bộ: cùng một bộ đơn thì mọi màn ra cùng một số;
+  app và máy chủ cùng một luật; mỗi KPI chỉ có một hàm tính; có số đo tốc độ trước và sau.
+- **Ngoại lệ, được sửa gấp riêng:** lỗi làm mất số, sai lương hoặc không mở được app.
+  Chỉ sửa đúng lỗi đó, và vẫn phải có plan được anh Tùng duyệt.
+
+**Vì sao:** sửa lẻ từng màn đã làm cùng một KPI có nhiều cách tính khác nhau.
