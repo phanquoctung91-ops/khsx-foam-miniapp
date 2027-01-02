@@ -1,0 +1,118 @@
+diff --git a/index.html b/index.html
+index 4c0d704..556d02e 100644
+--- a/index.html
++++ b/index.html
+@@ -1178,6 +1178,32 @@
+   /* Bảng KHSX dạng thẻ dọc lặp lại đúng nội dung thẻ tổ — trên điện thoại ẩn hẳn cho đỡ cuộn */
+   body.mobile-view #autoPlanTable,
+   body.mobile-view #autoPlanTableWrap{display:none;}
++  /* V2: báo số chưa lưu được */
++  #baoLuuLoi{margin-bottom:12px;padding:10px 14px;border:1px solid var(--danger);border-radius:10px;background:var(--danger-l);color:var(--danger);font-size:13px;line-height:1.5;}
++  #baoLuuLoi[hidden]{display:none;}
++  /* V1: tinh chỉnh KHSX trên điện thoại */
++  body.mobile-view #mainTabs .tab-btn:is([data-tab="monthly"],[data-tab="autoplan"],[data-tab="nhatky"]){display:inline-flex;}
++  body.mobile-view #autoPlanKpis .kpi{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;min-width:0;}
++  body.mobile-view #autoPlanKpis .kpi .label{margin:0;min-width:0;}
++  body.mobile-view #autoPlanKpis .speed-kpi-card{grid-column:1/-1;flex-wrap:wrap;}
++  body.mobile-view #autoPlanKpis .speed-kpi-card .kpi-chi-tiet{margin-top:0;}
++  body.mobile-view .dong-moi .dd-m{position:relative;padding-left:26px;}
++  body.mobile-view .dong-moi .sao-uu-tien{position:absolute;left:-8px;top:0;width:32px;margin:0;padding:0;}
++  body.mobile-view .dong-moi .ct-o{min-height:44px;}
++  body.mobile-view .dot-don{width:40px;height:44px;}
++  body.mobile-view .fab-chu{display:none;}
++  body.mobile-view[data-tab-hien="autoplan"] .fab-them-don{width:54px;height:54px;padding:0;justify-content:center;font-size:24px;}
++  body.mobile-view[data-tab-hien="autoplan"]{padding-bottom:calc(150px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)));}
++  /* V4: máy tính, bảng đơn lên trước thẻ tổ */
++  @media(min-width:1024px){
++    body:is(.role-quan-ly,.role-quan-ly-2) #panel-progress > .card{display:flex;flex-direction:column;}
++    body:is(.role-quan-ly,.role-quan-ly-2) #panel-progress > .card > .wf-link{align-self:flex-start;}
++    body:is(.role-quan-ly,.role-quan-ly-2) #progressTeamRings{order:2;margin:16px 0 0!important;}
++    body:is(.role-quan-ly,.role-quan-ly-2) #progressTableWrap{order:1;}
++    body:is(.role-quan-ly,.role-quan-ly-2) #progressKpis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px!important;}
++    body:is(.role-quan-ly,.role-quan-ly-2) #progressKpis .kpi{display:flex;align-items:baseline;gap:8px;padding:6px 12px;}
++    body:is(.role-quan-ly,.role-quan-ly-2) #progressKpis .kpi .label{margin:0;}
++  }
+ 
+   /* ---- Header: logo + tên công ty bên trái, tiêu đề + người dùng bên phải ---- */
+   .brand{display:flex;align-items:center;gap:16px;}
+@@ -1930,6 +1956,7 @@ body.mobile-view .nkx-tim{width:100%;}
+ 
+ <div id="emptyState" style="display:none;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:32px;text-align:center;color:var(--text2);font-size:14px;box-shadow:var(--shadow);"></div>
+ 
++<div id="baoLuuLoi" role="alert" hidden></div>
+ <div id="mainContent">
+ <div id="thanhTienDoQuy" class="tdq" style="display:none;"></div>
+ <div id="neoKpiChung"></div>
+@@ -1953,7 +1980,7 @@ body.mobile-view .nkx-tim{width:100%;}
+ <button id="tabsMoreToggle" type="button" class="tabs-more-toggle only-manager2" aria-label="Thêm mục" aria-expanded="false">☰ Thêm</button>
+ <div id="moreSheetBg" class="more-sheet-bg"><div id="moreSheet" class="more-sheet" role="menu"></div></div>
+ <div id="donSheetBg" class="don-sheet-bg"><div id="donSheet" class="don-sheet"></div></div>
+-<button id="fabThemDon" type="button" class="fab-them-don only-manager2">＋ Thêm đơn</button>
++<button id="fabThemDon" type="button" class="fab-them-don only-manager2" aria-label="Thêm đơn">＋<span class="fab-chu">&nbsp;Thêm đơn</span></button>
+ <div id="viecCuaToi" class="card viec-cua-toi" style="display:none;margin-bottom:14px;border-left:4px solid var(--accent);"></div>
+ 
+ <div class="panel active" id="panel-monthly">
+@@ -2029,7 +2056,7 @@ body.mobile-view .nkx-tim{width:100%;}
+       <label>Ngày:</label>
+       <select id="autoPlanDaySelect" class="date-select-limited"></select>
+       <span class="search-with-clear"><input type="text" id="autoPlanSearchBox" placeholder="Tìm theo dòng, mã, kích thước, ghi chú..."><button type="button" class="search-clear-btn" data-clear-search="autoPlanSearchBox" aria-label="Xóa nội dung tìm kiếm" title="Xóa tìm kiếm">×</button></span>
+-      <label>Phân công:</label>
++      <label for="autoPlanAssignFilter">Phân công:</label>
+       <select id="autoPlanAssignFilter">
+         <option value="all">Tất cả</option>
+         <option value="unassigned">Chưa có tổ phụ trách</option>
+@@ -2106,7 +2133,7 @@ body.mobile-view .nkx-tim{width:100%;}
+       <div id="employeeCapacityAlert" class="employee-capacity-alert"></div>
+       <div id="employeeOrderList" class="employee-order-list"></div>
+     </section>
+-    <div class="table-scroll">
++    <div class="table-scroll" id="progressTableWrap">
+       <table id="progressTable">
+         <thead>
+           <tr><th class="col-date">Ngày</th><th class="col-code">Mã</th><th class="col-product">Dòng</th><th class="col-size">Kích thước</th><th class="col-number">Kế hoạch</th><th class="col-team">Tổ phụ trách</th><th class="col-support">Tổ hỗ trợ</th><th class="col-number" data-stage-col="dan">Đã dán</th><th class="col-number" data-stage-col="may">Đã may</th><th class="col-number" data-stage-col="dong_goi">Đã đóng gói</th><th class="col-action only-editor">Sửa</th><th class="col-status">Trạng thái / ghi chú</th></tr>
+@@ -6197,6 +6224,18 @@ function applySupabaseProgressEvent(payload){
+ }
+ function persistSupabaseStageOutbox(){
+   try{ localStorage.setItem(SUPABASE_STAGE_OUTBOX_KEY,JSON.stringify(supabaseStageOutbox)); }catch(e){}
++  capNhatBaoLuuLoi();
++}
++function capNhatBaoLuuLoi(){
++  const el=document.getElementById('baoLuuLoi'); if(!el) return;
++  const loi=Object.values(supabaseStageOutbox).filter(x=>x?.status==='failed');
++  el.hidden=!loi.length;
++  if(!loi.length){ el.textContent=''; return; }
++  const ten={dan:'Dán',may:'May',dong_goi:'Đóng gói'};
++  el.innerHTML=`<b>⚠ ${loi.length} số chưa lưu được lên máy chủ</b>`+loi.slice(0,5).map(x=>{
++    const o=getOrderById(x.order_id);
++    return `<div>${thoatHtml(x.work_date)} · ${thoatHtml(o?(o.ma||o.dong||''):x.order_id)} · ${ten[x.stage]||''}: ${Number(x.value)||0} (${thoatHtml(x.error_code||'')})</div>`;
++  }).join('')+(loi.length>5?`<div>… và ${loi.length-5} số khác</div>`:'');
+ }
+ function queueStagePatchForSupabase(o,ngay,congDoan,value,team,workerId=null,sendNow=true){
+   if(!o || !CONG_DOAN.includes(congDoan)) return;
+@@ -8588,7 +8627,7 @@ function renderTeamRings(containerId, orders, hienDanhSach, anDongDaXong, ngayDa
+       return `
+     <div class="team-ring-card to-moi${gapSan?' to-gap':''}" data-to="${team}">
+       <button type="button" class="to-tom-tat">
+-        <span class="tt-h"><b>${team}</b><em>${soDon} đơn · ${hoanThanh.toLocaleString()}/${keHoach.toLocaleString()}</em><span class="tt-pill ${lop}">${pct}%</span><span class="tt-chev"></span></span>
++        <span class="tt-h"><b>${team}</b><em>${soDon} đơn · ${hoanThanh.toLocaleString()}/${keHoach.toLocaleString()}</em><span class="tt-pill ${lop}">${({dan:'Dán',may:'May',dong_goi:'Đóng gói'})[congDoan]||''} ${pct}%</span><span class="tt-chev"></span></span>
+         <span class="tt-bar"><i style="width:${pct}%;background:${color};"></i></span>
+       </button>
+       <div class="to-than">
+@@ -8699,7 +8738,7 @@ function renderAutoPlanThat(){
+   speedDetailStore.autoPlan = tocDoLoc;
+   document.getElementById('autoPlanKpis').innerHTML = `
+     <div class="kpi k-accent"><div class="label">Kế hoạch sản xuất</div><div class="value">${kesHoachSanXuat.toLocaleString()}</div></div>
+-    <div class="kpi k-success"><div class="label">Hoàn thành</div><div class="value">${hoanThanh.toLocaleString()}</div></div>
++    <div class="kpi k-success"><div class="label">Xong Đóng gói</div><div class="value">${hoanThanh.toLocaleString()}</div></div>
+     <div class="kpi k-warning"><div class="label">Đang sản xuất</div><div class="value">${dangSXCount}</div></div>
+     <div class="kpi" style="border-top-color:var(--danger);"><div class="label">Đơn rớt chưa sản xuất</div><div class="value" style="color:var(--danger);">${rotCount}</div></div>
+     <div class="kpi speed-kpi-card" role="button" tabindex="0" data-speed-kind="autoPlan" aria-label="Xem cách tính Tốc độ theo bộ lọc" style="border-top-color:${mauTocDo(tocDoLoc.trangThai)};"><div class="label">Tốc độ theo bộ lọc</div><div class="value" style="color:${mauTocDo(tocDoLoc.trangThai)};">${tocDoLoc.thucTe.toLocaleString('vi-VN',{maximumFractionDigits:1})}<span style="font-size:12px;color:var(--text2);"> tấm/ngày</span></div><div class="kpi-phu">${tocDoLoc.totalWorkdays} ngày làm việc trong khoảng đã chọn · không dự báo quý</div><div class="kpi-phu" style="color:${mauTocDo(tocDoLoc.trangThai)};font-weight:700;line-height:1.35;">${tocDoLoc.danhGia}</div><button type="button" class="kpi-chi-tiet">Chi tiết</button><span class="speed-kpi-hint">Bấm để xem cách tính</span></div>
+@@ -10657,7 +10696,7 @@ function renderProgressThat(){
+   }else{
+     document.getElementById('progressKpis').innerHTML = `
+       <div class="kpi k-accent"><div class="label">Kế hoạch</div><div class="value">${totalPlan.toLocaleString()}</div></div>
+-      <div class="kpi k-success"><div class="label">Hoàn thành</div><div class="value">${totalDone.toLocaleString()}</div></div>
++      <div class="kpi k-success"><div class="label">Xong Đóng gói</div><div class="value">${totalDone.toLocaleString()}</div></div>
+       <div class="kpi k-warning"><div class="label">Đang sản xuất</div><div class="value">${inProgressCount}</div></div>
+       <div class="kpi" style="border-top-color:var(--accent);"><div class="label">Đã chia tổ (dở dang)</div><div class="value" style="color:var(--accent);">${partialCount}</div></div>
+        <div class="kpi ${rate==null?'':rate>=95?'k-success':'k-warning'}"><div class="label">Tỷ lệ hoàn thành</div><div class="value" style="color:${rate==null?'var(--text2)':rate>=95?'var(--success)':rate>=80?'var(--warning)':'var(--danger)'}">${rate==null?'—':rate+'%'}</div></div>
