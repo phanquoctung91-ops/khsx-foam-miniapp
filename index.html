@@ -2017,6 +2017,7 @@ body.mobile-view .nkx-tim{width:100%;}
       <button id="layKhsxSheetBtn" class="primary-btn" type="button">📥 Lấy KHSX từ Sheet</button>
       <button id="layKhsxErpBtn" class="primary-btn" type="button">📥 Lấy KHSX từ ERP</button>
       <button id="nutDonCanKiemTra" class="primary-btn only-manager" type="button" style="display:none;background:var(--warning-l);color:var(--warning);border:1px solid var(--warning);">⚠ Đơn cần kiểm tra</button>
+      <button type="button" id="moDonRotBtn" class="primary-btn only-manager2" style="background:var(--danger);">⚠ Đơn rớt</button>
       <button id="addManualOrderBtn" class="primary-btn only-manager" style="background:var(--accent);">+ Thêm đơn phát sinh</button>
       <button id="xoaCaNgayBtn" class="primary-btn" type="button" style="display:none;background:var(--danger);">🗑 Xóa đơn chưa làm của ngày</button>
       <button id="unlockEditBtn" class="primary-btn only-manager" style="background:var(--danger);">⚠ Sửa đổi số liệu</button>
@@ -2076,7 +2077,6 @@ body.mobile-view .nkx-tim{width:100%;}
     <h3>Tiến độ sản xuất — Tổ Mút Foam</h3>
     <div class="wf-link" data-wf="tdsx">🔗 Workflow hoạt động</div>
     <div class="btn-row">
-      <button type="button" id="moDonRotBtn" class="primary-btn only-manager2" style="background:var(--danger);">⚠ Đơn rớt</button>
       <button id="addManualOrderBtnProgress" class="primary-btn only-manager2" style="background:var(--accent);">+ Thêm đơn phát sinh</button>
       <button id="bulkCompleteBtn" class="primary-btn" style="display:none;background:var(--success);">✓ Hoàn thành</button>
       <button id="lockProgressBtn" class="primary-btn only-manager2" style="background:var(--text2);">🔒 Chốt tiến độ</button>
@@ -2089,12 +2089,6 @@ body.mobile-view .nkx-tim{width:100%;}
       <select id="progressTeamSelect"></select>
       <span class="search-with-clear"><input type="text" id="progressSearchBox" placeholder="Tìm theo dòng, mã, kích thước..."><button type="button" class="search-clear-btn" data-clear-search="progressSearchBox" aria-label="Xóa nội dung tìm kiếm" title="Xóa tìm kiếm">×</button></span>
       <span class="save-status" id="syncStatus"></span>
-    </div>
-    <div id="donRotModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px;">
-      <div style="background:#fff;border-radius:12px;padding:14px;max-width:640px;width:100%;max-height:85vh;overflow:auto;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><b>Đơn rớt chờ gán lại</b><button type="button" id="dongDonRotBtn">Đóng</button></div>
-        <div id="donRotBody"></div>
-      </div>
     </div>
     <details id="dataIntegrityAlert" class="data-integrity-alert only-manager2"><summary></summary><div class="data-integrity-list"></div></details>
     <div id="lockProgressPanel" style="display:none;background:#faf9f9;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
@@ -2609,6 +2603,12 @@ body.mobile-view .nkx-tim{width:100%;}
     <div id="lapTcLichSu" style="white-space:pre-line;margin-top:10px;font-size:12.5px;color:var(--text2);line-height:1.5;"></div>
   </div>
 </div>
+<div id="donRotModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px;">
+      <div style="background:#fff;border-radius:12px;padding:14px;max-width:640px;width:100%;max-height:85vh;overflow:auto;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><b>Đơn rớt chờ gán lại</b><button type="button" id="dongDonRotBtn">Đóng</button></div>
+        <div id="donRotBody"></div>
+      </div>
+    </div>
 <div id="sheetXemTruocModal" class="capacity-modal" role="dialog" aria-modal="true" aria-labelledby="sheetXemTruocTitle">
   <div class="capacity-dialog" style="max-width:760px;">
     <div class="capacity-head">
@@ -2652,7 +2652,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=309"></script>
+<script src="raw-data.js?v=310"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -2718,6 +2718,10 @@ function donRotChoGan(){
     const d=tongCongDoan(o,'dan'), m=tongCongDoan(o,'may'), g=tongCongDoan(o,'dong_goi');
     return d < soCongDoan(o.so_luong) || (m > 0 && m < d) || (g > 0 && g < m);
   });
+}
+function capNhatNutRot(){
+  const b=document.getElementById('moDonRotBtn');
+  if(b) b.textContent=`⚠ Đơn rớt (${donRotChoGan().length})`;
 }
 function veDonRot(){
   const ds = sortOrdersForDisplay(donRotChoGan(), true);
@@ -4828,7 +4832,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 309;
+const APP_VERSION = 310;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -8658,7 +8662,7 @@ function canhBaoAnhChupRong(){
   el.style.color = 'var(--danger)';
 }
 
-function renderAutoPlan(){ const g=giuODangGo(); try{ return renderAutoPlanThat(); }finally{ traODangGo(g); try{ capNhatNutXoaCaNgay(); }catch(e){} } }
+function renderAutoPlan(){ const g=giuODangGo(); try{ return renderAutoPlanThat(); }finally{ traODangGo(g); try{ capNhatNutXoaCaNgay(); capNhatNutRot(); }catch(e){} } }
 function renderAutoPlanThat(){
   { const mb=document.getElementById('autoPlanSearchMobile'), hop=document.getElementById('autoPlanSearchBox');
     if(mb&&hop&&mb.value!==hop.value&&document.activeElement!==mb){ mb.value=hop.value; syncSearchClearButton(mb); } }
@@ -10594,8 +10598,7 @@ function traODangGo(g){
 function renderProgress(){ const g=giuODangGo(); try{ return renderProgressThat(); }finally{ traODangGo(g); } }
 function renderProgressThat(){
   populateProgressSelects();
-  const nutRot=document.getElementById('moDonRotBtn');
-  if(nutRot) nutRot.textContent=`⚠ Đơn rớt (${donRotChoGan().length})`;
+  capNhatNutRot();
   const filtered = getFilteredProgressRows();
   const integrityBox=document.getElementById('dataIntegrityAlert');
   const integrityRows=getOrders().map(o=>({o,bad:saiChuoiCongDoan(o)})).filter(x=>x.bad);
