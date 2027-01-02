@@ -17,9 +17,11 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
      {id:'O1',date:'11/09/2026',ma:'SORA10-1',dong:'Sora',ngang:'100',dai:'200',day:'10',so_luong:5,ghi_chu:'giao gấp cho đại lý',nhom_don_hang:''},
      {id:'O2',date:'11/09/2026',ma:'ZONE22-8',dong:'3-Zone',ngang:'180',dai:'200',day:'22',so_luong:5,ghi_chu:'',nhom_don_hang:''},
    ];
-   recomputeAllDayKeys(); populateMonthYearFilters(); monthFilterSelect.value='9'; yearFilterSelect.value='2026'; refreshForMonthYear();
+   recomputeAllDayKeys(); populateMonthYearFilters(); userChoseMonth=true; monthFilterSelect.value='9'; yearFilterSelect.value='2026'; refreshForMonthYear();
    renderAutoPlanDaySelect(); document.getElementById('autoPlanDaySelect').value='11/09/2026';
    document.querySelector('[data-tab="autoplan"]')?.click();
+   // Bấm tab đưa về tháng hiện tại; đơn rớt cũ không còn trôi sang nên chọn lại tháng 9 như người dùng.
+   userChoseMonth=true; monthFilterSelect.value='9'; yearFilterSelect.value='2026'; refreshForMonthYear(); renderAutoPlanDaySelect(); document.getElementById('autoPlanDaySelect').value='11/09/2026';
    document.getElementById('mainContent').style.setProperty('display','block','important');
    const mb=document.getElementById('autoPlanSearchMobile'), hop=document.getElementById('autoPlanSearchBox');
    const out={mobileView:document.body.classList.contains('mobile-view'),coNutBanhRang:!!document.getElementById('nutLocKhsx')};

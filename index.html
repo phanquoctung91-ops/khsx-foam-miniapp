@@ -2089,6 +2089,12 @@ body.mobile-view .nkx-tim{width:100%;}
       <span class="search-with-clear"><input type="text" id="progressSearchBox" placeholder="Tìm theo dòng, mã, kích thước..."><button type="button" class="search-clear-btn" data-clear-search="progressSearchBox" aria-label="Xóa nội dung tìm kiếm" title="Xóa tìm kiếm">×</button></span>
       <span class="save-status" id="syncStatus"></span>
     </div>
+    <div id="donRotModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px;">
+      <div style="background:#fff;border-radius:12px;padding:14px;max-width:640px;width:100%;max-height:85vh;overflow:auto;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><b>Đơn rớt chờ gán lại</b><button type="button" id="dongDonRotBtn">Đóng</button></div>
+        <div id="donRotBody"></div>
+      </div>
+    </div>
     <details id="dataIntegrityAlert" class="data-integrity-alert only-manager2"><summary></summary><div class="data-integrity-list"></div></details>
     <div id="lockProgressPanel" style="display:none;background:#faf9f9;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
       <div style="font-size:12.5px;color:var(--text2);margin-bottom:9px;">
@@ -2645,7 +2651,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=307"></script>
+<script src="raw-data.js?v=308"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -2688,12 +2694,67 @@ function getCarryForwardDates(o){
   if(isNaN(originDate.getTime()) || originDate > today) return [o.date];
   const dates = [];
   const cursor = new Date(originDate);
+  const a2 = assignments[o.id] || {};
   while(cursor <= today){
-    dates.push(formatDMY(cursor));
+    // Ngày sau ngày gốc chỉ hiện khi: đã gán lại tổ, có ghi số, hoặc công đoạn sau còn chờ mà chưa bắt đầu.
+    const d = formatDMY(cursor);
+    if(d === o.date || a2.support_by_date?.[d] || lichSuCongDoanDeDoc(o)[d] || hienCongDoanNgay(o,'may',d) || hienCongDoanNgay(o,'dong_goi',d)) dates.push(d);
     cursor.setDate(cursor.getDate()+1);
   }
   return dates.length ? dates : [o.date];
 }
+
+// Đơn rớt (anh chốt 02/01/2027): công đoạn đã ghi số không tự theo sang ngày sau (Dán thiếu cũng vậy);
+// chỉ công đoạn sau chưa bắt đầu mới tự thấy. Phần kẹt nằm ở nút "Đơn rớt", gán lại tổ thì tổ mới thấy.
+function hienCongDoanNgay(o, cd, ngay){
+  if(ngay === o.date || assignments[o.id]?.support_by_date?.[ngay]) return true;
+  return cd !== 'dan' && tongCongDoanTruocNgay(o,cd,ngay) === 0 && tongCongDoanTruocNgay(o, cd === 'may' ? 'dan' : 'may', ngay) > 0;
+}
+function donRotChoGan(){
+  const homNay = formatDMY(new Date());
+  return getOrders().filter(o=>{
+    if(o.is_ghost || !isPastDate(o.date) || getOrderStatus(o) !== 'rot' || assignments[o.id]?.support_by_date?.[homNay]) return false;
+    const d=tongCongDoan(o,'dan'), m=tongCongDoan(o,'may'), g=tongCongDoan(o,'dong_goi');
+    return d < soCongDoan(o.so_luong) || (m > 0 && m < d) || (g > 0 && g < m);
+  });
+}
+function veDonRot(){
+  const ds = sortOrdersForDisplay(donRotChoGan(), true);
+  document.getElementById('donRotBody').innerHTML = ds.length ? ds.map(o=>{
+    const a=assignments[o.id]||{}, p=soCongDoan(o.so_luong), d=tongCongDoan(o,'dan'), m=tongCongDoan(o,'may'), g=tongCongDoan(o,'dong_goi');
+    return `<div style="border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:13px;">`
+      +`<b>${thoatHtml(o.date)}</b> · ${thoatHtml(o.ma||'-')} · ${thoatHtml(o.dong||'-')} · ${kichThuocHtml(o)}`
+      +`<div>Kế hoạch ${p} · đã dán ${d} · may ${m} · đóng gói ${g} · <b style="color:var(--danger);">còn thiếu ${p-g}</b> · tổ cũ: ${thoatHtml(a.to||'chưa có')}</div>`
+      +(o.ghi_chu?`<div style="color:var(--text2);">${thoatHtml(o.ghi_chu)}</div>`:'')
+      +`<div style="margin-top:6px;display:flex;gap:6px;"><select data-rot-to="${o.id}"><option value="">Chọn tổ...</option>${TEAM_OPTIONS.map(t=>`<option value="${t}">${t}</option>`).join('')}</select>`
+      +`<button type="button" class="primary-btn" data-rot-gan="${o.id}">Gán lại</button></div></div>`;
+  }).join('') : '<div style="color:var(--text2);">Không có đơn rớt chờ gán.</div>';
+}
+function ganLaiDonRot(orderId, team){
+  const o=getOrderById(orderId), homNay=formatDMY(new Date());
+  if(!canManage2() || !o || !team) return false;
+  if(lockedProgressDates.includes(homNay) && !editUnlocked){ alert('Hôm nay đã chốt tiến độ, không gán được.'); return false; }
+  if(SUPABASE_VARIANT) supabaseOperationalLoadSeq++;
+  const a=assignments[o.id]||(assignments[o.id]={to:null,so_luong_hoan_thanh:null,spinoff_id:null});
+  const chuaCoTo=!a.to;
+  if(chuaCoTo){ a.to=team; a.to_goc=a.to_goc||team; }
+  // Tổ cũ vẫn giữ kế hoạch (bị tính rớt); tổ mới chỉ nhận trong ngày hôm nay.
+  (a.support_by_date||(a.support_by_date={}))[homNay]=team;
+  if(SUPABASE_VARIANT){
+    if(chuaCoTo){ rememberSupabaseOrderTeam(o.id,a); queueSupabaseManagementPatch('owner',o); }
+    queueSupabaseManagementPatch('support',o,homNay);
+    saveLocalCache();
+  }else{ dirtyAssignmentIds.set(o.id, monthKeyOf(o.date)); queueSave('assignments'); }
+  scheduleMonthlySync(); renderAutoPlan(); renderProgress();
+  return true;
+}
+document.addEventListener('click', e=>{
+  const hop=document.getElementById('donRotModal'); if(!hop) return;
+  if(e.target.id==='moDonRotBtn'){ veDonRot(); hop.style.display='flex'; return; }
+  if(e.target===hop || e.target.id==='dongDonRotBtn'){ hop.style.display='none'; return; }
+  const id=e.target.dataset?.rotGan;
+  if(id && ganLaiDonRot(id, hop.querySelector(`[data-rot-to="${CSS.escape(id)}"]`).value)) veDonRot();
+});
 
 // "to" values can be plain numbers (1-4, from the Excel plan) or already-labeled strings
 // like "Tổ 1" (from the Foam weekly-plan sync) — this avoids ever double-prefixing.
@@ -4490,7 +4551,7 @@ function toTheToCuaDon(o){
 }
 function toPhuTrachCongDoanTheoNgay(o, ngay, congDoan){
   // Tổ hỗ trợ chỉ nhận phần Dán còn thiếu; không đổi chủ thể May/Đóng gói.
-  return congDoan === 'dan' ? toPhuTrachTheoNgay(o,ngay) : (assignments[o.id]?.to || null);
+  return congDoan === 'dan' || !assignments[o.id]?.spinoff_id ? toPhuTrachTheoNgay(o,ngay) : (assignments[o.id]?.to || null);
 }
 // Tổ thực tế của từng công đoạn được chụp cùng số nhập trong ngày. Nhờ vậy nếu
 // ngày sau đổi tổ hỗ trợ, sản lượng ngày cũ vẫn thuộc đúng tổ đã làm.
@@ -4766,7 +4827,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 307;
+const APP_VERSION = 308;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -10129,6 +10190,10 @@ function getProgressRowsForCurrentFilters(chiConChoCongDoan=true,chiDungNgayGoc=
     // May bắt kịp Dán, hoặc Đóng gói bắt kịp May thì dòng biến mất ngay.
     // Nếu công đoạn trước phát sinh thêm số, hiệu số tăng và dòng tự xuất hiện lại.
     if(chiConChoCongDoan && congDoanNhanVien && soLuongConChoCongDoan(r,congDoanNhanVien) <= 0) return false;
+    if(chiConChoCongDoan && congDoanNhanVien && isPastDate(r.date)){
+      const ngayXem = dayVal === 'all' ? formatDMY(new Date()) : dayVal;
+      if(!hienCongDoanNgay(r,congDoanNhanVien,ngayXem)) return false;
+    }
     // Tài khoản gắn tổ: bỏ hẳn đơn của ngày mai trở đi, kể cả khi đang xem "Tất cả ngày"
     if(toMinh && laNgayTuongLai(r.date)) return false;
     // Nhân viên: trước 07:00 không thấy đơn hôm nay; Quản lý 2 và Quản lý không đi qua rule này.
@@ -10598,7 +10663,7 @@ function renderProgressThat(){
       ${canManage2() ? `<div class="kpi" style="border-top-color:${donRotTonDong>0?'var(--danger)':'var(--border)'};">
         <div class="label">Đơn rớt tồn đọng</div>
         <div class="value" style="color:${donRotTonDong>0?'var(--danger)':'var(--text2)'}">${donRotTonDong}</div>
-        ${donRotTonDong>0 ? `<div class="kpi-phu" style="color:var(--danger);font-weight:700;">Chưa xong, đang trôi sang ngày sau</div>` : ''}
+        <button type="button" id="moDonRotBtn" class="primary-btn" style="margin-top:6px;">Đơn rớt (${donRotChoGan().length})</button>
       </div>` : ''}
       ${dayVal==='all' ? '<div class="kpi" style="border-top-color:#df4a7c;"><div class="label">Nhập công đoạn</div><div class="kpi-phu" style="color:#a92450;font-weight:700;">Chọn một ngày để nhập số</div></div>' : ''}
     `;
@@ -14226,7 +14291,7 @@ const WORKFLOW = {
       ['Nhận đơn đã phân công', 'Chỉ hiện các đơn đã được chọn Tổ phụ trách ở tab Kế hoạch sản xuất.'],
       ['Nhân viên nhập số hoàn thành', 'Nhập số tấm đã làm được. Nhập đủ kế hoạch là xong.'],
       ['Thiếu thì chọn Tổ hỗ trợ', 'Chỉ khi Dán đã có sản lượng nhưng còn thiếu kế hoạch thì cột Tổ hỗ trợ sáng lên. Chọn tổ sẽ tạo một dòng phần thiếu riêng.'],
-      ['Đơn chưa xong thành đơn rớt', 'Qua ngày mà chưa xong thì tự chuyển thành đơn rớt, hiện lại ở các ngày sau kèm "Trễ N ngày" cho tới khi hoàn thành.'],
+      ['Đơn chưa xong thành đơn rớt', 'Qua ngày mà công đoạn đã ghi số còn thiếu (hoặc chưa dán) thì nằm ở nút "Đơn rớt" chờ Quản lý gán lại tổ. Công đoạn sau chưa bắt đầu vẫn tự thấy.'],
       ['Chốt tiến độ', 'Cuối ngày kiểm tra rồi bấm 🔒 Chốt tiến độ. Số đã chốt không sửa được nữa.']
     ],
     luuY: 'Sản lượng được tính cho NGÀY LÀM THẬT, còn kế hoạch vẫn thuộc ngày gốc — nên ngày nào hụt, ngày nào làm bù đều thấy rõ. Nhắc nhân viên nhập trong ngày để số liệu chính xác.'

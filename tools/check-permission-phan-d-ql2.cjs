@@ -31,7 +31,7 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
    sheetRows=[{id:'O1',date:'14/09/2026',ma:'X',dong:'Test',ngang:'100',dai:'100',day:'10',so_luong:10,ghi_chu:'',nhom_don_hang:''}];
    assignments['O1']={to:'Tổ 1',to_goc:'Tổ 1',stage_by_date:{}};
    recomputeAllDayKeys();
-   populateMonthYearFilters();
+   populateMonthYearFilters(); userChoseMonth=true; yearFilterSelect.value='2026'; monthFilterSelect.value='9';
    refreshForMonthYear();
    renderAutoPlanDaySelect();
    renderAutoPlan();
