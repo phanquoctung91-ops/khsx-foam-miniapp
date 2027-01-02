@@ -36,6 +36,8 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');l
  assert.deepEqual(kq.truoc,{nut:['r_a','r_b','r_c'],a:[false],b:[false,true,false],c:[false,true]});
  assert.equal(kq.so,3); assert.match(kq.chu,/còn thiếu 5.*tổ cũ: Tổ 1/);
  assert.deepEqual(kq.sau,{nut:['r_c'],troi:[true,true],to:'Tổ 3',dg:'Tổ 3',goc:'Tổ 1',dan:true,cu:'Tổ 1'});
+ const nut=await page.evaluate(()=>{renderProgress(); const b=document.getElementById('moDonRotBtn'); return [b.textContent, b.parentElement===document.getElementById('addManualOrderBtnProgress').parentElement, document.querySelectorAll('#moDonRotBtn').length];});
+ assert.deepEqual(nut,['⚠ Đơn rớt (1)',true,1]);
  assert.deepEqual(errors,[]);
  console.log('PASS đơn rớt: công đoạn đã ghi số không trôi, vào nút; gán lại thì chỉ tổ mới thấy, tổ cũ giữ kế hoạch');
 })().catch(e=>{console.error('FATAL',e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r))});

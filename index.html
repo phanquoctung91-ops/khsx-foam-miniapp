@@ -2076,6 +2076,7 @@ body.mobile-view .nkx-tim{width:100%;}
     <h3>Tiến độ sản xuất — Tổ Mút Foam</h3>
     <div class="wf-link" data-wf="tdsx">🔗 Workflow hoạt động</div>
     <div class="btn-row">
+      <button type="button" id="moDonRotBtn" class="primary-btn only-manager2" style="background:var(--danger);">⚠ Đơn rớt</button>
       <button id="addManualOrderBtnProgress" class="primary-btn only-manager2" style="background:var(--accent);">+ Thêm đơn phát sinh</button>
       <button id="bulkCompleteBtn" class="primary-btn" style="display:none;background:var(--success);">✓ Hoàn thành</button>
       <button id="lockProgressBtn" class="primary-btn only-manager2" style="background:var(--text2);">🔒 Chốt tiến độ</button>
@@ -2651,7 +2652,7 @@ body.mobile-view .nkx-tim{width:100%;}
 <footer>Dashboard Kế hoạch sản xuất — Xưởng Foam &nbsp;·&nbsp; <strong>Telegram Mini App · Supabase · Bản #118</strong><div style="margin-top:5px;">Sở hữu bởi Phan Quốc Tùng - Trưởng nhóm sản xuất Foam&amp;Gối</div></footer>
 </div>
 
-<script src="raw-data.js?v=308"></script>
+<script src="raw-data.js?v=309"></script>
 <script>
 const RAW = window.__KHSX_RAW__ || {days:{}, monthly:{}};
 const allDays = {...RAW.days}; // mutable: manual entries get merged in
@@ -4827,7 +4828,7 @@ setInterval(()=>{
 // NHẮC (2026-09-05): mỗi lần tăng số này, cũng phải tăng "?v=" của <script src="raw-data.js?v=...">
 // ở gần đầu file — raw-data.js không có cơ chế cache-buster tự động, cache cũ có thể ghép
 // nhầm code mới với dữ liệu lịch sử cũ nếu quên.
-const APP_VERSION = 308;
+const APP_VERSION = 309;
 // ===== Hiệu ứng giao diện (bản 240) =====
 // Nguyên tắc: hiệu ứng chỉ chạy lần đầu nhìn thấy hoặc khi chính số liệu đổi, KHÔNG chạy lại mỗi lần
 // dữ liệu tải lại. Phần tử mới dựng được nhận ra bằng bộ quan sát DOM, không cần sửa từng chỗ vẽ.
@@ -10593,6 +10594,8 @@ function traODangGo(g){
 function renderProgress(){ const g=giuODangGo(); try{ return renderProgressThat(); }finally{ traODangGo(g); } }
 function renderProgressThat(){
   populateProgressSelects();
+  const nutRot=document.getElementById('moDonRotBtn');
+  if(nutRot) nutRot.textContent=`⚠ Đơn rớt (${donRotChoGan().length})`;
   const filtered = getFilteredProgressRows();
   const integrityBox=document.getElementById('dataIntegrityAlert');
   const integrityRows=getOrders().map(o=>({o,bad:saiChuoiCongDoan(o)})).filter(x=>x.bad);
@@ -10663,7 +10666,6 @@ function renderProgressThat(){
       ${canManage2() ? `<div class="kpi" style="border-top-color:${donRotTonDong>0?'var(--danger)':'var(--border)'};">
         <div class="label">Đơn rớt tồn đọng</div>
         <div class="value" style="color:${donRotTonDong>0?'var(--danger)':'var(--text2)'}">${donRotTonDong}</div>
-        <button type="button" id="moDonRotBtn" class="primary-btn" style="margin-top:6px;">Đơn rớt (${donRotChoGan().length})</button>
       </div>` : ''}
       ${dayVal==='all' ? '<div class="kpi" style="border-top-color:#df4a7c;"><div class="label">Nhập công đoạn</div><div class="kpi-phu" style="color:#a92450;font-weight:700;">Chọn một ngày để nhập số</div></div>' : ''}
     `;
