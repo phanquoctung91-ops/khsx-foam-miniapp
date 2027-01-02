@@ -1,166 +1,294 @@
-# Phát hiện và đề xuất cải tiến giao diện, vận hành
+# Đánh giá toàn bộ code và đề xuất cải tiến (bản 3)
 
 - **Ngày:** 02/01/2027
-- **Nền code:** bản 310, commit `dddcabd`. Số dòng dưới đây theo commit này; nếu code đã đổi thì tìm theo tên hàm hoặc id.
+- **Nền code:** bản 310, commit `dddcabd`. Số dòng theo commit này; nếu code đã đổi thì tìm theo tên hàm hoặc id.
 - **Người đọc:** Claude trên máy tính của anh Tùng. Kết quả sẽ được một phiên Claude khác kiểm lại.
+- **Ưu tiên của anh Tùng:** app nhanh và mượt, số liệu thống nhất một định nghĩa, logic không lệch.
 
-> **Đính chính (bản 2, 02/01/2027):** bản đầu nói tab Tiến độ của quản lý trên điện thoại dài 12.344 px. **Phát hiện đó sai và đã rút lại.** App cố ý ẩn tab này trên điện thoại (`index.html:1046`), quản lý nhập số ngay ở KHSX bằng thẻ gọn đã có sẵn. Bài đo đã tự mở tab bị ẩn. V1 và V5 dưới đây viết lại theo màn KHSX đang chạy thật, đối chiếu với ảnh chụp app của anh Tùng.
+**Phạm vi đã đọc:** `index.html` từ dòng 2640 đến hết (một số dòng rất dài bị cắt khi đọc), `js/`, `supabase/` (trừ 3 file dump tháng 8), `apps-script/`.
+
+**Mức chắc chắn:**
+- **[Code]**: đã đối chiếu đường chạy trong code. Chưa có nghĩa là đã xảy ra trên dữ liệu thật.
+- **[Đo]**: đã chạy và đo trên bản sao với đơn giả.
+- **[Chưa chắc]**: cần kiểm thêm.
+- Cơ sở dữ liệu đang chạy có thể khác repo (`HANDOFF_2026-09-20.md`). Mọi phát hiện về máy chủ phải chạy câu kiểm ở mục 7 trước khi sửa.
+
+**Đính chính còn hiệu lực:** bản 1 nói tab Tiến độ của quản lý trên điện thoại quá dài. Sai, app cố ý ẩn tab đó (`index.html:1046`).
 
 ## 1. Việc Claude trên máy tính cần làm
 
-1. Đọc `CLAUDE.md` và file này. Tự kiểm lại từng phát hiện trong code, **không mặc định file này đúng**. Chỗ nào không đồng ý thì ghi lý do.
-2. Lập plan theo thứ tự ưu tiên ở mục 3 và trả lời phần "Cần anh Tùng chốt" (mục 6). **Chưa sửa code khi anh Tùng chưa duyệt plan.**
-3. Làm trên nhánh `claude/de-xuat-cai-tien-tien-do`. Mỗi vấn đề một commit, không gộp. Không tự gộp vào `main`, vì `main` là bản đang chạy thật.
-4. Xong mỗi vấn đề thì điền ngay bảng mục 7. Chỉ ghi `Xong` khi đã chạy kiểm tra và có bằng chứng. Việc chưa chạy được thì ghi rõ "chưa kiểm".
-5. Không thử trên dữ liệu thật. Không chạy `supabase db push` (lý do ở `HANDOFF_2026-09-20.md`, mục 3).
+1. Đọc `CLAUDE.md` và file này. Tự kiểm lại từng phát hiện, **không mặc định file này đúng**. Không đồng ý thì ghi lý do.
+2. Lập plan theo mục 6. **Chưa sửa code khi anh Tùng chưa duyệt plan.** Mục 5 phải có câu trả lời của anh Tùng trước khi đổi bất kỳ công thức nào.
+3. Làm trên nhánh `claude/de-xuat-cai-tien-tien-do`. Mỗi vấn đề một commit. Không tự gộp vào `main`, vì `main` là bản đang chạy thật.
+4. Xong mỗi vấn đề thì điền bảng mục 9. Chỉ ghi `Xong` khi đã chạy kiểm tra và có bằng chứng.
+5. Không thử trên dữ liệu thật. Không chạy `supabase db push`.
 6. Khi anh Tùng cho phát hành: tăng `APP_VERSION` (`index.html:4835`) và `?v=` của `raw-data.js` (`index.html:2655`) cùng một số.
 
-## 2. Cách đo
+## 2. Nguy cơ mất hoặc lệch số (làm trước)
 
-Mở `index.html` bằng Chromium, chặn mạng, 20 đơn giả chia 4 tổ, vai `quan_ly`. Điện thoại 390×844 xem tab **KHSX**, máy tính 1440×900 xem tab **Tiến độ**. Phụ lục A được áp lên **bản sao tạm**, chưa sửa code dự án.
+### M1. Số bị từ chối mà quản lý trên điện thoại không biết [Code]
+- **Chỗ:** gói `failed` (`6232`) bị bỏ qua mãi (`6260`) và không được ghép lại khi tải (`6040`). Ô D/M/Đ ở KHSX (`oCongDoanMini`, `8466`) không có dấu báo; `#syncStatus` (`2091`) nằm trong tab bị ẩn. `markSyncedOrPending` (`11012`) không xét hai hàng đợi Supabase nên vẫn báo xanh.
+- **Hậu quả:** số hiện như đã lưu rồi quay về số cũ.
+- **Sửa:** khung cảnh báo chung (Phụ lục A, `capNhatBaoLuuLoi`), dấu ⚠ trên ô D/M/Đ, và `markSyncedOrPending` xét cả hai hàng đợi. Gọi thêm một lần sau khi đơn tải xong lúc mở app; cần cách đóng cảnh báo cũ.
+- **Đạt khi:** giả lập gói `failed`, tải lại, đổi ngày, cảnh báo vẫn còn; nhập lại thành công thì mất.
 
-| Chỉ số | Bản 310 | Áp Phụ lục A |
-|---|---|---|
-| Điện thoại, KHSX: vị trí thẻ tổ đầu tiên | 902 px | 790 px |
-| Máy tính, Tiến độ: vị trí dòng đơn đầu tiên | 879 px | 589 px |
-
-Giới hạn: chưa đo trong Telegram, với dữ liệu thật, với vai `quan_ly_2` hay nền tối.
-
-## 3. Phát hiện và phương án
-
-### V1. Tinh chỉnh KHSX trên điện thoại (ưu tiên 2, đã thử)
-Thẻ tổ gọn, dòng đơn D/M/Đ và `⋯` **đã chạy tốt, giữ nguyên**. Chỉ sửa các lỗi nhỏ:
-
-| Lỗi | Nguyên nhân | Cách sửa |
-|---|---|---|
-| Thanh dưới lệch: 3 mục chữ nằm cạnh biểu tượng, riêng Năng lực nằm dưới | chỉ `capacity` có `display:inline-flex` (`index.html:1057`), các mục khác bỏ qua `flex-direction` | đặt `inline-flex` cho 3 mục còn lại |
-| Nút "Thêm đơn" che số D/M/Đ hoặc % của tổ | nút nổi rộng (`index.html:895`) | nút tròn `＋`, chừa chỗ cuối trang. Nút vẫn che một góc nhỏ khi cuộn |
-| Ngôi sao đẩy lệch tên hàng, tên dài bị thụt hàng | sao nằm trong dòng chữ (`index.html:1137`) | cho sao một cột riêng |
-| KPI chiếm chỗ, thẻ Tốc độ để trống nửa hàng | lưới 2 cột, 5 thẻ | nhãn và số cùng hàng, Tốc độ trải hết hàng |
-| Chữ "Phân công:" đứng một mình | CSS ẩn `label[for]` (`index.html:1175`) nhưng nhãn này thiếu `for` | thêm `for="autoPlanAssignFilter"` |
-
-- **Đạt khi:** 5 lỗi trên hết; gập tổ, nhập D/M/Đ, `⋯`, Thêm đơn vẫn chạy; màn nhân viên và khách không đổi.
-
-### V2. Số bị máy chủ từ chối có thể không ai biết (ưu tiên 1, đã thử)
-- **Nguyên nhân:** lỗi không thử lại được thì gói chuyển `failed` (`index.html:6232`) và `flushSupabaseStageOutbox` bỏ qua nó mãi (`index.html:6260`). Dấu hiệu chỉ là ⚠ nhỏ cạnh ô nhập (`index.html:10291`) và dòng trạng thái có thể bị thông báo sau ghi đè. Đổi sang ngày khác là không còn thấy.
-- **Nặng hơn trên điện thoại:** quản lý nhập ở KHSX, nhưng ô D/M/Đ (`oCongDoanMini`, `index.html:8466`) không có dấu ⚠, còn dòng trạng thái `#syncStatus` nằm trong tab Tiến độ đang bị ẩn (`index.html:2091`). Theo code, số bị từ chối sẽ không có báo hiệu nào trên màn này.
-- **Hậu quả:** người nhập tưởng đã lưu, KPI thiếu số.
-- **Phương án:** thanh cảnh báo chung, liệt kê ngày, mã, công đoạn, số chưa lưu. Chỉ hiển thị, không tự gửi lại.
-- **Cần làm thêm:** gọi `capNhatBaoLuuLoi()` một lần sau khi dữ liệu đơn đã tải lúc mở app; Phụ lục A mới chỉ gọi khi hàng đợi thay đổi. Cũng cần cách đóng cảnh báo khi số cũ không còn cần; nhập lại cùng ô và cùng tổ thì gói cũ được thay.
-- **Đạt khi:** giả lập một gói `failed`, tải lại app, đổi ngày, cảnh báo vẫn còn; nhập lại thành công thì mất.
-
-### V3. Chữ "Hoàn thành" mang nhiều nghĩa (ưu tiên 1, đã thử một phần)
-- **Bằng chứng:** cùng Tổ 1, cùng ngày, KHSX báo 0% vì tính Đóng gói (`index.html:8688`), Năng lực báo 81% vì tính Dán. Cả hai công thức đều chạy đúng, chỉ nhãn gây hiểu sai.
-- **Phương án:** ghi rõ công đoạn: "Xong Dán", "Xong May", "Xong Đóng gói". **Không đổi công thức.**
-- **Phụ lục A đã đổi:** `index.html:8702`, `10660` và % trên thẻ tổ KHSX điện thoại ("Đóng gói 36%"). **Cần rà tiếp:** `3215`, `3534`, `3539`, `10663`, bảng Năng lực, file Excel.
-- **Đạt khi:** mọi số hoàn thành đều nói rõ công đoạn; số liệu trước và sau bằng nhau.
-
-### V4. Máy tính: bảng đơn nằm quá thấp (ưu tiên 2, đã thử)
-- **Nguyên nhân:** tiêu đề, nút, 7 thẻ KPI và 5 thẻ tổ đều nằm trên bảng.
-- **Phương án:** KPI thành dải mỏng, bảng lên trước thẻ tổ, chỉ dùng CSS từ 1024 px.
-- **Còn tồn tại:** bảng rộng tối thiểu 1.270 px (`index.html:291`) nên ở màn 1440 px cột Trạng thái vẫn bị khuất bên phải. Nên xét gộp Mã + Dòng + Kích thước thành một cột. Chưa thử.
-- **Đạt khi:** ở 1440×900 thấy ít nhất 4 dòng đơn mà không cần cuộn.
-
-### V5. Cỡ chữ và vùng bấm (ưu tiên 3, đã thử một phần)
-- **Bằng chứng:** ô D/M/Đ và nút `⋯` cao 38 px (`index.html:875`, `879`). Toàn file có 31 cỡ chữ.
-- **Phương án:** nâng vùng bấm lên 44 px (có trong Phụ lục A). Về sau gom còn khoảng 6 cỡ chữ: 12, 13, 14, 16, 20, 24 px, đặt thành biến trong `:root` (`index.html:25`); phần này chưa thử.
-
-### V6. Màu đỏ dùng cho cả thao tác thường và cảnh báo (ưu tiên 3, CHƯA thử)
-- **Bằng chứng:** `moDonRotBtn`, `xoaCaNgayBtn`, `unlockEditBtn` cùng nền đỏ (`index.html:2010-2030`); màu đặt rải rác bằng `style="background:..."`.
-- **Phương án:** đỏ đặc chỉ cho xóa và ghi đè. Ba loại nút dùng class, bỏ dần màu viết trực tiếp:
-
-```css
-.nut-phu{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--border)!important;}
-.nut-canh-bao{background:var(--warning-l)!important;color:var(--warning)!important;border:1px solid var(--warning)!important;}
-.nut-nguy-hiem{background:var(--danger)!important;color:#fff!important;}
-```
-
-  Gợi ý: Làm mới, Chốt → `nut-phu`; Đơn rớt, Sửa đổi số liệu → `nut-canh-bao`; Xóa, Nạp lại dữ liệu → `nut-nguy-hiem`. Cần kiểm cả nền tối.
-
-### V7. Vẽ lại cả tab sau mỗi gói gửi (ưu tiên 3, CHƯA thử, chưa đo độ chậm)
-- **Vị trí:** `renderProgress()` nằm trong vòng lặp `flushSupabaseStageOutbox` (`index.html:6265`). Sau khi mất mạng, 30 gói chờ sẽ gây 30 lần vẽ lại.
-- **Phương án:** đo trước; nếu chậm thật thì gom lại. `debounce` đã có trong `KhsxDataCore`:
+### M2. Rớt mạng bị hiểu là "từ chối hẳn" [Code, đã chạy hàm]
+- **Chỗ:** `js/khsx-data-core.js:10` nhận lỗi mạng bằng chữ. `Failed to fetch` được gửi lại; `Load failed`, `502 Bad Gateway`, `PGRST301` (hết phiên) thì không. `Load failed` là câu Safari thường dùng, **chưa thử trên iPhone thật**.
+- **Sửa:** phân loại theo mã HTTP mà supabase-js trả về, không theo chữ:
 
 ```js
-const veLaiTienDoGon = window.KhsxDataCore.debounce(()=>renderProgress(),150);
-// trong vòng lặp: thay renderProgress() bằng veLaiTienDoGon()
+// sendSupabaseStageItem: const {data,error,status}=await supabaseDb.rpc(...)
+// classifyWriteError(error,status)
+const tamThoi = status===0 || status===401 || status===408 || status===429 || status>=500;
+return {retryable: tamThoi || network || RETRYABLE.has(code), ...};
 ```
 
-- **Rủi ro:** dấu ⏳/⚠ cạnh ô cập nhật trễ 150 ms. Phải chạy lại `tools/check-stage-sync-feedback.cjs`.
+- **Lưu ý:** 401 cần làm mới phiên trước khi gửi lại. Gói gửi lại quá nhiều lần phải hiện cảnh báo của M1, vì hàng đợi còn gói là app ngừng tải dữ liệu mới.
 
-### V8. Chưa xác nhận tổng hoàn thành khớp tổng công từng người (ưu tiên 1, chỉ đọc)
-- **Bối cảnh:** lỗi mất tên người làm đã có chốt chặn ở `20260920100000` và `20260925120000`. File này chưa kiểm trên dữ liệu thật.
-- **Phương án:** chạy câu chỉ đọc dưới đây cho 7 ngày gần nhất, sau khi anh Tùng đồng ý:
+### M3. Dán lỗi tạm thời làm mất May và Đóng gói [Code]
+- **Chỗ:** `flushSupabaseStageOutbox` (`6270`) gặp lỗi tạm thời thì gửi tiếp gói sau, kể cả **cùng đơn**. May tới trước Dán nên bị `CHAIN_LIMIT_EXCEEDED` và thành `failed`.
+- **Sửa:**
+
+```js
+const donDangCho=new Set();               // đầu hàm
+if(donDangCho.has(item.order_id)) continue;
+if(Number(item.next_attempt_at||0)>Date.now()){ donDangCho.add(item.order_id); continue; }
+...
+if(!ok){ donDangCho.add(item.order_id); continue; }   // đơn khác vẫn gửi bình thường
+```
+
+### M4. Một thao tác quản lý lỗi làm cả máy ngừng nhận dữ liệu mới [Code]
+- **Chỗ:** lỗi nghiệp vụ `22023` (ví dụ `ORDER_NOT_FOUND`) không nằm trong nhóm dừng hẳn (`6438`), nên thử lại mãi. Trong lúc đó cả hai đường tải lại đều dừng (`6079`, `6112`), nhưng app vẫn báo "Đồng bộ lúc…".
+- **Sửa:** coi `22023` là dừng hẳn như `42501` và hiện cảnh báo. Riêng `ORDER_NOT_FOUND` giữ thời gian chờ `conTrongHanChoDonXuatHien`.
+
+### M5. Sửa số sau khi đổi tổ sinh hai dòng trên máy chủ [Code]
+- **Chỗ:** máy chủ lưu theo (đơn, ngày, công đoạn, **tổ**). App gửi tổ **hiện tại** (`toKpiKhiNhapCongDoan`, `4194`) và khi đọc chỉ giữ dòng cuối (`5978`, `6185`, `14679`).
+- **Ví dụ:** kế hoạch 20. Tổ 1 dán 10, chuyển sang Tổ 2, nhập lại 10: máy chủ giữ 20, app hiện 10. Nhập 20 thì bị từ chối.
+- **Sửa:** số đã có thì sửa vào tổ đã ghi (`_<công đoạn>_to`); khi đọc thì cộng theo tổ, không ghi đè. Cần anh Tùng chốt ở mục 5.
+
+### M6. Số vừa lưu có thể biến mất tạm thời [Code]
+- **Chỗ:** `queueStagePatchForSupabase` không tăng `supabaseOperationalLoadSeq`, trong khi gán tổ thì có (`9440`, `9479`). Một lượt đọc bắt đầu trước lúc lưu có thể ghi đè số mới.
+- **Sửa:** tăng bộ đếm khi máy chủ xác nhận đã lưu, rồi hẹn tải lại.
+
+### M7. Cộng nhiều ngày vượt kế hoạch mà app không chặn [Code]
+- **Chỗ:** `10386` chỉ so số của một ngày. Máy chủ so tổng các ngày.
+- **Sửa:** chặn ngay ở app: `if(totalDanMoi>planQty)` và báo còn được nhập bao nhiêu.
+
+### M8. Báo thành công sai [Code]
+- **Nạp lại từ gói sao lưu** (`11997`): dùng `storageSet`, mà hàm này luôn trả `false` ở bản Supabase (`6581`). App vẫn ghi "Đã nạp xong". **Không dùng nút này để khôi phục.** Trước mắt khóa nút và ghi rõ lý do; khôi phục thật là việc riêng.
+- **Mục tiêu quý** (`4133`, `12528`): máy chủ lỗi vẫn hiện "Đã lưu". Sửa: trả lỗi về màn hình.
+
+## 3. Tốc độ
+
+Đo trên Chromium điện thoại 390×844, CPU chậm 4 lần, đơn giả 22 đơn/ngày, mở tab KHSX, **một số Đóng gói mới từ máy khác**. Mỗi ô là hai lần đo. Thời gian là tổng lúc app bị đứng (long task).
+
+| Số đơn | Bản 310 | Chỉ vẽ tab đang mở |
+|---|---|---|
+| 300 | 313 / 367 ms | 78 / 126 ms |
+| 1.000 | 456 / 536 ms | 195 / 250 ms |
+| 3.000 | 1.038 / 1.046 ms | 465 / 436 ms |
+
+Chưa tính lượt tải lại cả sổ sau đó, chưa đo trên điện thoại thật, chưa biết số đơn thật đang tải.
+
+### T1. Cứ 12 giây tải lại cả `index.html` để đọc số bản [Code]
+- **Chỗ:** `11036` gọi `checkAppVersion`, `getRepoAppVersion` (`5148`) tải cả trang với `no-store`: 284 KB đã nén, khoảng **85 MB/giờ mỗi máy đang mở**.
+- **Sửa:** đọc file nhỏ `version.json`, tối đa 5 phút một lần; quay lại app cũng theo giới hạn này.
+
+```js
+const res=await fetchCoHan(new URL('version.json?t='+Date.now(),getCanonicalDashboardUrl()).href,{cache:'no-store'});
+return Number((await res.json()).version)||0;   // version.json: {"version":311}
+```
+
+- **Lưu ý:** giữ nguyên `const APP_VERSION = …` trong `index.html` vì máy đang chạy bản cũ vẫn đọc ở đó. Thêm bài kiểm tra hai số phải bằng nhau.
+
+### T2. Vẽ lại cả tab đang ẩn, hai lần mỗi số nhập [Đo]
+- **Chỗ:** `applySupabaseProgressEvent` (`6189`) vẽ KHSX, Tiến độ, Thống kê; 350 ms sau `syncOrdersToMonthlyData` (`9903`) vẽ lại. `renderProgress()` còn nằm trong vòng gửi (`6265`).
+- **Sửa:** gom vào một hàm, chỉ vẽ tab đang mở, tab khác đánh dấu để vẽ khi mở:
+
+```js
+const tabCanVe=new Set(); let henVe=0;
+const VE={autoplan:renderAutoPlan,progress:renderProgress,monthly:renderMonthly,capacity:renderCapacityStats};
+function veLai(){ Object.keys(VE).forEach(t=>tabCanVe.add(t)); if(!henVe) henVe=requestAnimationFrame(()=>{henVe=0;veTabDangMo();}); }
+function veTabDangMo(){ const t=document.querySelector('.panel.active')?.id.replace('panel-',''); if(tabCanVe.delete(t)) VE[t](); }
+// gọi veTabDangMo() sau khi đổi tab
+```
+
+- **Rủi ro:** tìm phần dùng chung đang được vẽ nhờ các hàm này (nút Đơn rớt, KPI đầu trang, màn nhân viên) và gọi riêng. Cột "Chỉ vẽ tab đang mở" ở trên đo bằng cách bỏ qua tab ẩn, không phải bằng đoạn code này.
+
+### T3. Tính lặp trong mỗi lần vẽ [Code]
+- `tongKpiTuRowsTheoKeys` (`2986`) quét toàn bộ ngày mỗi lần gọi, lại bị gọi cho từng ngày (`3172`, `3496`, `3514`, `3523`). `timDonGoc` (`4200`) quét mọi phân công cho từng đơn hỗ trợ.
+- **Sửa:** tính một lượt thành bảng tổng theo ngày; lập bảng ngược `spinoff_id → đơn gốc`; nhớ kết quả trong một lần vẽ. Số ra phải bằng trước.
+
+### T4. Mở app chậm [Code]
+- **Chỗ:** bản lưu trên máy chỉ hiện sau các bước đăng nhập (`14782`); dữ liệu mới phải chờ bảo hành và realtime rồi mới vẽ (`14839`–`14842`); tải dữ liệu lần đầu lỗi thì hiện màn đăng nhập dù phiên còn hạn (`14848`).
+- **Sửa:** vẽ ngay khi dữ liệu về; bảo hành chạy nền; lỗi mạng thì giữ bản lưu và tự thử lại. Thư viện `xlsx` (316 KB nén, dòng `12`) chỉ tải khi nhập hoặc xuất Excel.
+- **Cẩn thận:** chỉ hiện bản lưu trước khi xác nhận phiên nếu máy còn phiên hợp lệ của đúng người đó.
+
+### T5. Tải lại toàn bộ lịch sử [Code]
+- **Chỗ:** 12 bảng, không giới hạn ngày (`5891`), ghi chú trong code nói khoảng 2,5 MB mỗi lượt (`6092`). Phân trang không có thứ tự (`5859`), nên có thể sót hoặc trùng dòng khi dữ liệu đổi giữa hai trang [Chưa chắc].
+- **Sửa:** trước hết thêm `.order()` theo khóa. Sau đó mới tính tới chỉ tải phần thay đổi. Việc này lớn, làm cuối.
+
+### T6. Ô tìm trên điện thoại vẽ lại theo từng phím [Code]
+- **Chỗ:** `9283` tạo bộ chờ mới mỗi phím. **Sửa:** tạo một lần ngoài hàm, như `9279`.
+
+## 4. Logic lệch
+
+| Mã | Phát hiện | Chỗ | Hướng sửa |
+|---|---|---|---|
+| L1 | Hai người cùng làm một đơn, cùng ngày và tổ: người ghi sau nhận **hết** công. A may 5, B nâng lên 10 thì B được 10, A mất 5. Code ghi là cố ý ("một dòng = một người") [Code] | `20260925120000:190-201` | Anh Tùng chốt (mục 5) |
+| L2 | Khóa tài khoản thì công cũ của người đó biến mất khỏi trang Lương, trong khi Năng lực vẫn tính [Code] | `20260925120000:33`, `index.html:12485` | Lương lấy cả người đã nghỉ nếu có công trong kỳ |
+| L3 | Giờ công "Toàn xưởng" lại tính cả xưởng may. Bản 03/11 đã loại, bản 09/11 viết lại và làm mất dòng đó, nên năng suất toàn xưởng bị thấp [Code] | `20261103100000:244`, `20261109100000:72-98` | Khôi phục đúng dòng lọc, sau khi xem hàm đang chạy |
+| L4 | Vòng tổ ghi "còn 0 / 100%" khi việc hôm nay chưa xong, vì cộng cả hàng rớt. Kế hoạch 50, xong 20 của hôm nay và 30 cũ thì hiện 50/50 [Code] | `8552-8582` | "Còn" chỉ tính đơn của ngày đang xem; hàng rớt ghi riêng |
+| L5 | "Hoàn thành" của ngày cũ tự giảm khi đơn xong ở ngày sau [Code] | `2688`, `8677` | Đơn có số ở ngày nào thì vẫn thuộc ngày đó |
+| L6 | Đơn có tổ hỗ trợ không bao giờ thành "Hoàn thành" dù hai phần đã xong [Code] | `4608` | Xét cả đơn gốc và đơn hỗ trợ |
+| L7 | Tốc độ theo bộ lọc chia cho cả ngày tương lai và so một phần sản lượng với mục tiêu toàn xưởng [Code] | `8691-8698` | Dừng ở hôm nay; có lọc thì không so mục tiêu |
+| L8 | Năng lực mở ra tính đến Chủ nhật, nút "Tuần này" tính đến hôm nay, nên cùng tuần ra hai tỷ lệ [Code] | `9199`, `9242` | Cùng tính đến hôm nay |
+| L9 | "Thêm đơn phát sinh" trước 7 giờ sáng lấy ngày hôm qua [Code] | `9361` | Dùng `ngayHienTaiVietNam()` |
+| L10 | Gắn lại nhãn nhóm đơn có thể xóa ghi chú sản xuất nối phía sau (ví dụ "Bo 1 đầu") [Code] | `khsx-set-order-group/index.ts:24` | Chỉ thay đúng đoạn nhãn |
+| L11 | Nhật ký có thể báo "Lệch" sai khi một đơn có hai tổ [Code] | `20261013100000:37` | So theo cả tổ |
+| L12 | Hủy đơn có tiến độ rồi khôi phục có thể nhân đôi số [Chưa chắc: hàm máy chủ không có trong repo] | `6028`, `9656` | Lấy hàm đang chạy về kiểm trước |
+| L13 | Tách đơn rồi KHSX đổi số lượng có thể tạo thêm đơn trùng [Chưa chắc] | `7106`, `20261015090000` | Kiểm bằng dữ liệu thử |
+
+## 5. Một định nghĩa cho mỗi số (cần anh Tùng chốt)
+
+**Hiện trạng:**
+
+| Chữ trên màn | Đang có nghĩa là |
+|---|---|
+| Hoàn thành / Tổng hoàn thành | KHSX: Đóng gói, không vượt kế hoạch từng đơn. Thống kê: Đóng gói, **không** giới hạn, nhưng ghi "không vượt quá KH" (`3194`). Năng lực: Dán. |
+| Kế hoạch tháng | Thống kê: đơn của tháng đến hôm nay. KHSX "Tất cả ngày": cộng cả đơn tháng trước và ngày tương lai. |
+| Kế hoạch theo tổ | KHSX, Năng lực: tổ hiện tại. Thống kê: tổ ban đầu. |
+| Đơn rớt | 4 cách đếm: thẻ KHSX (`8689`), nút (`2713`), Tiến độ (`10645`), Năng lực (tính tấm Dán). |
+| Đang sản xuất | 3 cách đếm: thẻ KHSX gồm cả đơn chưa bắt đầu (`8690`), bộ lọc (`8683`), Tiến độ gồm cả đơn rớt (`10633`). |
+| Màu tỷ lệ | Đầu trang 95/85/60. Thống kê và Tiến độ 95/80. |
+
+**Đề xuất:**
+
+| Tên | Định nghĩa |
+|---|---|
+| Sản lượng đóng gói | Mọi tấm đóng gói trong kỳ, tính theo ngày làm thật, gồm hàng rớt và phát sinh. Không gồm bảo hành và đơn đã bỏ khỏi KHSX. |
+| Hoàn thành kế hoạch | Phần đã đóng gói của đơn **có kế hoạch trong kỳ**, mỗi đơn không vượt kế hoạch. Tỷ lệ luôn ≤ 100%. |
+| Xong Dán / Xong May | Số của từng công đoạn, luôn ghi rõ tên công đoạn. |
+| Đơn rớt | Quá ngày kế hoạch mà chưa đóng gói đủ. Nút hành động đổi tên thành "Rớt chờ giao tổ". |
+| Chưa bắt đầu / Đang sản xuất | Chưa có số nào / đã có số, chưa đủ, chưa quá ngày. |
+| Màu | 95 / 85 / 60 cho mọi màn. |
+
+**Câu hỏi cho anh Tùng:**
+1. Đồng ý tách "Sản lượng đóng gói" và "Hoàn thành kế hoạch" như trên?
+2. Đơn đổi tổ thì kế hoạch tính cho tổ ban đầu hay tổ hiện tại?
+3. Hai người cùng làm một ô thì công chia thế nào (L1)? Đề xuất: người sau chỉ nhận phần tăng thêm.
+4. Sửa số đã nhập sau khi đổi tổ: giữ cho tổ đã làm (M5)? Đề xuất: giữ.
+5. "Kế hoạch" ở KHSX "Tất cả ngày" có cộng đơn tháng trước chuyển sang không?
+
+Sau khi chốt, viết **một bộ hàm tính chung** và cho mọi màn gọi vào, có bài kiểm tra cùng một bộ đơn cho ra cùng một số. Không sửa lẻ từng màn.
+
+## 6. Thứ tự làm
+
+1. Chạy các câu chỉ đọc ở mục 7, khi anh Tùng đồng ý.
+2. M1, M2, M3, M4, M7, M8: sửa nhỏ, chặn mất số.
+3. T1, T2, T6: nhanh hơn, không đổi con số nào.
+4. L3, L2, rồi M5, M6, L9, L10, L11.
+5. Mục 5 và L1, L4–L8, sau khi anh Tùng chốt.
+6. T3, T4, T5, rồi phần giao diện ở mục 8.
+
+## 7. Câu kiểm trên dữ liệu thật (chỉ đọc)
+
+Chưa chạy. Cần đối chiếu schema thật. Chỉ chạy `select`; nếu thấy lệch thì báo anh Tùng, **không tự sửa dữ liệu**.
 
 ```sql
-with td as (
-  select work_date, stage, sum(quantity) sl from public.khsx_stage_progress
-  where stage in ('may','dong_goi') and work_date between current_date-7 and current_date group by 1,2
-), cong as (
-  select work_date, stage, sum(quantity) sl from public.khsx_stage_credits
-  where stage in ('may','dong_goi') and work_date between current_date-7 and current_date group by 1,2
-)
-select work_date, stage, coalesce(td.sl,0) tien_do, coalesce(cong.sl,0) cong_nguoi,
-       coalesce(td.sl,0)-coalesce(cong.sl,0) lech
-from td full join cong using (work_date, stage) order by 1,2;
+-- K1 (M5): cùng đơn, ngày, công đoạn nhưng nhiều tổ
+select order_id, work_date, stage, sum(quantity), array_agg(kpi_team||':'||quantity)
+from khsx_stage_progress where quantity>0 group by 1,2,3 having count(*)>1 order by 2 desc;
+
+-- K2 (L1): ô từng có hơn một người nhận công
+select order_id, work_date, stage, kpi_team, array_agg(completed_by_worker_id||':'||applied_quantity order by received_at)
+from khsx_stage_operations where stage in ('may','dong_goi') and completed_by_worker_id is not null
+group by 1,2,3,4 having count(distinct completed_by_worker_id)>1 order by 2 desc;
+
+-- K3 (L2): công của người đã khóa
+select c.worker_id, sum(c.quantity), max(c.work_date)
+from khsx_stage_credits c left join khsx_workers w on w.id=c.worker_id
+where w.active is not true group by 1;
+
+-- K4 (V8): tiến độ lệch công từng người
+with c as (select order_id, work_date, stage, kpi_team, sum(quantity) q from khsx_stage_credits group by 1,2,3,4)
+select p.work_date, p.stage, p.order_id, p.kpi_team, p.quantity, coalesce(c.q,0) cong
+from khsx_stage_progress p join khsx_orders o on o.id=p.order_id and o.deleted_at is null
+left join c using (order_id, work_date, stage, kpi_team)
+where p.stage in ('may','dong_goi') and p.work_date>=current_date-30 and p.quantity<>coalesce(c.q,0) order by 1 desc;
+
+-- K5 (L3): hàm đang chạy có dòng khsx_dd_nhom ... <> 'may' không
+select pg_get_functiondef('public.khsx_gio_cong_theo_to_v1(date,date)'::regprocedure);
+
+-- K6 (T2, T3, T5): số dòng thật
+select relname, n_live_tup from pg_stat_user_tables where relname like 'khsx_%' order by 2 desc;
 ```
 
-- Câu này chưa chạy thử. Cần đối chiếu schema thật và cách xử lý đơn đã hủy, bảo hành trước khi kết luận.
-- **Đạt khi:** lệch bằng 0, hoặc giải thích được từng dòng lệch. Nếu lệch thì báo anh Tùng, **không tự sửa dữ liệu**.
+## 8. Giao diện (giữ từ bản 2, làm sau cùng)
 
-## 4. Thứ tự đề xuất
-
-1. V8 và đo số liệu hiện tại (mục 5).
-2. V2, rồi V3.
-3. V1 kèm vùng bấm của V5.
-4. V4, sau đó V6 và V7.
-
-Mỗi bản chỉ thay đổi một màn.
-
-## 5. KPI cần đo trước và sau
-
-| KPI | Trước | Sau |
+| Mã | Việc | Tình trạng |
 |---|---|---|
-| Thời gian nhập một đơn (giây, đo 10 đơn) | chưa đo | |
-| Tỷ lệ đơn nhập trong ca | chưa đo | |
-| Số đơn sai chuỗi Dán → May → Đóng gói mỗi ngày | chưa đo | |
-| Số gói `failed` mỗi tuần | chưa đo | |
-| Lệch giữa tổng hoàn thành và tổng công từng người | chưa đo | |
+| V1 | KHSX điện thoại: thanh dưới lệch (`1057`), nút Thêm đơn che số (`895`), sao đẩy lệch tên (`1137`), KPI chiếm chỗ, chữ "Phân công:" đứng một mình (`1175`) | Đã thử, Phụ lục A |
+| V4 | Máy tính: bảng đơn lên trước thẻ tổ. Dòng đơn đầu từ 879 px lên 589 px ở màn 1440×900 | Đã thử, Phụ lục A |
+| V5 | Vùng bấm 38 px lên 44 px; gom 31 cỡ chữ còn khoảng 6 | Vùng bấm đã thử |
+| V6 | Màu đỏ chỉ dành cho xóa và ghi đè (`2010-2030`) | Chưa thử |
 
-## 6. Cần anh Tùng chốt
+V2 của bản 2 nay là M1, V3 là mục 5, V7 là T2, V8 là câu K4. Đổi chữ "Hoàn thành" trong Phụ lục A phải theo kết quả chốt ở mục 5.
 
-1. Thêm khung đỏ báo số chưa lưu được (V2)?
-2. Đổi nhãn "Hoàn thành" thành "Xong Đóng gói", và ghi "Đóng gói 36%" trên thẻ tổ (V3)?
-3. Nút "＋ Thêm đơn" thu thành nút tròn `＋` (V1)?
-4. Trên máy tính, đưa bảng đơn lên trước thẻ tổ (V4)?
+## 9. Bảng theo dõi
 
-## 7. Bảng theo dõi
-
-Claude trên máy tính điền các cột đến "Bằng chứng". **Cột "Kiểm lại" để trống**, dành cho phiên kiểm tra. Trạng thái dùng một trong: `Chưa làm`, `Đang làm`, `Xong`, `Không làm`.
+Claude trên máy tính điền các cột đến "Bằng chứng". **Cột "Kiểm lại" để trống**, dành cho phiên kiểm tra. Trạng thái: `Chưa làm`, `Đang làm`, `Xong`, `Không làm`.
 
 | Mã | Anh Tùng duyệt (ngày) | Trạng thái | Commit | Bằng chứng (lệnh, kết quả, ảnh) | Khác với đề xuất, lý do | Kiểm lại |
 |---|---|---|---|---|---|---|
+| K1–K6 | | Chưa làm | | | | |
+| M1 | | Chưa làm | | | | |
+| M2 | | Chưa làm | | | | |
+| M3 | | Chưa làm | | | | |
+| M4 | | Chưa làm | | | | |
+| M5 | | Chưa làm | | | | |
+| M6 | | Chưa làm | | | | |
+| M7 | | Chưa làm | | | | |
+| M8 | | Chưa làm | | | | |
+| T1 | | Chưa làm | | | | |
+| T2 | | Chưa làm | | | | |
+| T3 | | Chưa làm | | | | |
+| T4 | | Chưa làm | | | | |
+| T5 | | Chưa làm | | | | |
+| T6 | | Chưa làm | | | | |
+| L1 | | Chưa làm | | | | |
+| L2 | | Chưa làm | | | | |
+| L3 | | Chưa làm | | | | |
+| L4 | | Chưa làm | | | | |
+| L5 | | Chưa làm | | | | |
+| L6 | | Chưa làm | | | | |
+| L7 | | Chưa làm | | | | |
+| L8 | | Chưa làm | | | | |
+| L9 | | Chưa làm | | | | |
+| L10 | | Chưa làm | | | | |
+| L11 | | Chưa làm | | | | |
+| L12 | | Chưa làm | | | | |
+| L13 | | Chưa làm | | | | |
+| Mục 5 | | Chưa làm | | | | |
 | V1 | | Chưa làm | | | | |
-| V2 | | Chưa làm | | | | |
-| V3 | | Chưa làm | | | | |
 | V4 | | Chưa làm | | | | |
 | V5 | | Chưa làm | | | | |
 | V6 | | Chưa làm | | | | |
-| V7 | | Chưa làm | | | | |
-| V8 | | Chưa làm | | | | |
 
 Trước khi ghi `Xong`:
 - [ ] Đã chạy bài kiểm tra liên quan trong `tools/`, ghi lệnh và kết quả.
-- [ ] Đã xem điện thoại và máy tính, vai quản lý, quản lý 2 và nhân viên.
-- [ ] Đã xem nền sáng và nền tối.
-- [ ] Số liệu KPI trước và sau bằng nhau.
+- [ ] Lỗi logic: có bài kiểm tra hỏng trước khi sửa và đạt sau khi sửa.
+- [ ] Việc tốc độ: có số đo trước và sau, và mọi KPI trước và sau bằng nhau.
+- [ ] Đã xem điện thoại và máy tính, vai quản lý, quản lý 2, nhân viên; nền sáng và tối.
 - [ ] Commit chỉ chứa đúng một vấn đề.
+
+**KPI đo trước và sau:** số gói `failed` mỗi tuần; lệch tiến độ và công (K4); thời gian app đứng sau mỗi số nhập; dữ liệu tải mỗi giờ mỗi máy; thời gian nhập một đơn (đo 10 đơn). Hiện mới có số đo giả lập của hai mục về tốc độ.
 
 **Ghi chú, vấn đề phát sinh:**
 
 - (điền tại đây)
 
-## Phụ lục A. Code đã thử cho V1 đến V5
+## Phụ lục A. Code đã thử cho V1, V4, V5 và M1 (trong code ghi là V2)
 
 Gộp chung để dễ đọc; khi làm thì tách theo từng vấn đề.
 
